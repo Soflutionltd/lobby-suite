@@ -25,29 +25,11 @@
 Release [`v0.20.8`](https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.8) ships a single **macOS Universal** disk image (`42.8 MB`) that runs natively on both Apple Silicon and Intel Macs. Windows and Linux installers are not published yet.
 
 <p align="center">
-  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-apple-silicon-dark.png">
-      <img alt="Download Lobby Suite v0.20.8 for macOS Apple Silicon (Universal DMG)" src="docs/brand/download-macos-apple-silicon-light.png" width="430">
-    </picture>
-  </a>
-  &nbsp;
-  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-intel-dark.png">
-      <img alt="Download Lobby Suite v0.20.8 for macOS Intel (Universal DMG)" src="docs/brand/download-macos-intel-light.png" width="430">
-    </picture>
-  </a>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-apple-silicon-dark.png"><img alt="Download Lobby Suite v0.20.8 for macOS Apple Silicon (Universal DMG)" src="docs/brand/download-macos-apple-silicon-light.png" width="380"></picture></a>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-intel-dark.png"><img alt="Download Lobby Suite v0.20.8 for macOS Intel (Universal DMG)" src="docs/brand/download-macos-intel-light.png" width="380"></picture></a>
   <br>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-windows-dark.png">
-    <img alt="Windows build is not published yet" src="docs/brand/download-windows-light.png" width="430">
-  </picture>
-  &nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-linux-dark.png">
-    <img alt="Linux build is not published yet" src="docs/brand/download-linux-light.png" width="430">
-  </picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-windows-dark.png"><img alt="Windows build is not published yet" src="docs/brand/download-windows-light.png" width="380"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-linux-dark.png"><img alt="Linux build is not published yet" src="docs/brand/download-linux-light.png" width="380"></picture>
 </p>
 
 | Platform | Release `v0.20.8` | Status |
