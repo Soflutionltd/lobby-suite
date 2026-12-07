@@ -81,19 +81,20 @@ impl LauncherUi {
         let mut close = false;
         egui::Frame::new().inner_margin(egui::Margin::symmetric(theme::PAD as i8, 16)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            let quit = |ui: &mut Ui, host: &mut dyn Host| {
+            let quit = |ui: &mut Ui| {
                 if self.caps.manage_apps && widgets::button(ui, tl!("Quit ArtCraft Launcher"), Kind::Secondary, 0.0).clicked() {
-                    host.quit();
+                    // Closing the hub keeps the menu bar icon. The icon's own Quit is the real exit.
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             };
             if stack_actions {
-                quit(ui, host);
+                quit(ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     close = widgets::button(ui, tl!("Done"), Kind::Primary, 90.0).clicked();
                 });
             } else {
                 ui.horizontal(|ui| {
-                    quit(ui, host);
+                    quit(ui);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         close = widgets::button(ui, tl!("Done"), Kind::Primary, 90.0).clicked();
                     });

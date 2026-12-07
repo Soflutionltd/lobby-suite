@@ -743,6 +743,8 @@ fn on_close(has_tray: bool, close_to_tray: bool, window_hides: bool) -> OnClose 
 enum Request {
     Toggle,
     Show,
+    /// Put the window away and keep the menu bar icon.
+    Hide,
     Quit,
 }
 
@@ -757,10 +759,10 @@ enum TrayStep {
 fn tray_step(requests: &[Request]) -> TrayStep {
     if requests.contains(&Request::Quit) {
         TrayStep::Quit
-    } else if requests.is_empty() {
-        TrayStep::Stay
-    } else {
+    } else if requests.iter().any(|request| matches!(request, Request::Show | Request::Toggle)) {
         TrayStep::OpenWindow
+    } else {
+        TrayStep::Stay
     }
 }
 
@@ -935,6 +937,12 @@ impl Launcher {
             Ok(t) => self.tray = Some(t),
             Err(e) => log::warn!("no tray icon: {e}"),
         }
+        #[cfg(target_os = "macos")]
+        if self.tray.is_some()
+            && let Err(e) = tray::install_app_menu("ArtCraft Launcher")
+        {
+            log::warn!("app menu: {e}");
+        }
         self.host.tray = self.tray.is_some();
     }
 
@@ -991,6 +999,7 @@ impl Launcher {
             match action {
                 tray::TrayAction::Toggle => requests.push(Request::Toggle),
                 tray::TrayAction::Show => requests.push(Request::Show),
+                tray::TrayAction::Hide => requests.push(Request::Hide),
                 tray::TrayAction::Check => self.ui.check_now(),
                 // Straight to the browser: works while the window is hidden in the tray.
                 tray::TrayAction::Open(url) => {
@@ -1219,7 +1228,12 @@ impl eframe::App for Shell<'_> {
         for request in requests {
             match request {
                 Request::Toggle if self.visible => self.put_away(ctx),
+                Request::Hide if self.visible => {
+                    self.launcher.ui.hidden_to_tray(&mut self.launcher.host);
+                    self.put_away(ctx);
+                }
                 Request::Toggle | Request::Show => self.show(ctx),
+                Request::Hide => {}
                 Request::Quit => self.quit(ctx),
             }
         }
@@ -1459,6 +1473,7 @@ mod tests {
     #[test]
     fn the_tray_alone_waits_until_asked() {
         assert_eq!(tray_step(&[]), TrayStep::Stay);
+        assert_eq!(tray_step(&[Request::Hide]), TrayStep::Stay);
     }
 
     #[test]

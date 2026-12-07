@@ -7,11 +7,17 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
+/// Quit item of the macOS app menu. The tray owns muda's only menu-event handler, so this id is
+/// recognised there: ⌘Q hides the hub and leaves the menu bar icon.
+const APP_QUIT_ID: &str = "artcraft-launcher.hide";
+
 pub enum TrayAction {
     Toggle,
     Show,
     Check,
     Open(&'static str),
+    /// Close the hub window and leave the menu bar icon running.
+    Hide,
     Quit,
 }
 
@@ -86,6 +92,9 @@ impl Tray {
                     TrayAction::Check
                 } else if e.id == ids.2 {
                     TrayAction::Quit
+                } else if e.id.as_ref() == APP_QUIT_ID {
+                    // ⌘Q in the macOS app menu. Quitting the window must not remove the icon.
+                    TrayAction::Hide
                 } else if e.id == ids.3 {
                     TrayAction::Open(artcraft_launcher_native::process::discord_url())
                 } else if let Some((_, url)) = links.iter().find(|(id, _)| *id == e.id) {
@@ -150,6 +159,46 @@ impl Tray {
     pub fn ids(&self) -> (&MenuId, &MenuId, &MenuId) {
         (&self.show, &self.check, &self.quit)
     }
+}
+
+/// Replaces winit's macOS app menu. winit's Quit calls `-[NSApplication terminate:]` and takes
+/// the menu bar icon with the process. This Quit uses [`APP_QUIT_ID`] and does not install a
+/// second muda handler: the tray set the only one, and muda keeps the first.
+#[cfg(target_os = "macos")]
+pub fn install_app_menu(app_name: &str) -> Result<(), String> {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static MENU: RefCell<Option<muda::Menu>> = const { RefCell::new(None) };
+    }
+    if MENU.with_borrow(Option::is_some) {
+        return Ok(());
+    }
+    let quit = muda::MenuItem::with_id(
+        APP_QUIT_ID,
+        format!("Quit {app_name}"),
+        true,
+        Some(muda::accelerator::Accelerator::new(muda::accelerator::Modifiers::META, muda::accelerator::Code::KeyQ)),
+    );
+    let app_menu = muda::Submenu::new(app_name, true);
+    app_menu
+        .append_items(&[
+            &muda::PredefinedMenuItem::about(Some(&format!("About {app_name}")), None),
+            &muda::PredefinedMenuItem::separator(),
+            &muda::PredefinedMenuItem::services(None),
+            &muda::PredefinedMenuItem::separator(),
+            &muda::PredefinedMenuItem::hide(Some(&format!("Hide {app_name}"))),
+            &muda::PredefinedMenuItem::hide_others(None),
+            &muda::PredefinedMenuItem::show_all(None),
+            &muda::PredefinedMenuItem::separator(),
+            &quit,
+        ])
+        .map_err(|e| e.to_string())?;
+    let menu = muda::Menu::new();
+    menu.append(&app_menu).map_err(|e| e.to_string())?;
+    menu.init_for_nsapp();
+    MENU.set(Some(menu));
+    Ok(())
 }
 
 #[cfg(test)]
