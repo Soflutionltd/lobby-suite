@@ -258,11 +258,21 @@ fn native_options(hidden: bool, backends: Option<eframe::wgpu::Backends>) -> efr
     }
     // Persistence goes to the same file `settings_file` uses, so a portable suite keeps its
     // settings and window state inside itself instead of in the user's profile.
+    #[cfg(target_os = "macos")]
+    let event_loop_builder: Option<eframe::EventLoopBuilderHook> = Some(Box::new(|builder| {
+        use winit::platform::macos::EventLoopBuilderExtMacOS;
+        // Route Dock Quit and Cmd+Tab+Q through `WindowEvent::CloseRequested` so `on_close`
+        // hides the window to the menu bar instead of terminating the process.
+        builder.with_close_requested_on_terminate(true);
+    }));
+    #[cfg(not(target_os = "macos"))]
+    let event_loop_builder = None;
     eframe::NativeOptions {
         viewport,
         persist_window: true,
         persistence_path: settings_file::path(APP_ID),
         wgpu_options: within_adapter_limits(wgpu_options(backends)),
+        event_loop_builder,
         // The launcher's typography is deliberate (its bundled Latin and monochrome emoji faces
         // plus, for a CJK language, the one system face read by `theme`). eframe's system-font
         // provider would enumerate and select fonts asynchronously, changing which face draws Han
@@ -1085,6 +1095,8 @@ struct Shell<'a> {
     app_hidden_by_launcher: bool,
     #[cfg(target_os = "macos")]
     applied_tray_visibility: Option<bool>,
+    #[cfg(target_os = "macos")]
+    applied_sudden_termination: bool,
     /// The "show on the current desktop" setting last applied to the window (macOS).
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     applied_follow: Option<bool>,
@@ -1114,6 +1126,8 @@ impl<'a> Shell<'a> {
             app_hidden_by_launcher: false,
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
+            #[cfg(target_os = "macos")]
+            applied_sudden_termination: false,
             applied_follow: None,
         };
         #[cfg(target_os = "macos")]
@@ -1134,6 +1148,8 @@ impl<'a> Shell<'a> {
         } else if hidden {
             cc.egui_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
+        #[cfg(target_os = "macos")]
+        shell.sync_sudden_termination();
         shell
     }
 
@@ -1144,6 +1160,7 @@ impl<'a> Shell<'a> {
         // user to its own (macOS; the setting doesn't exist elsewhere).
         #[cfg(target_os = "macos")]
         {
+            self.sync_sudden_termination();
             self.sync_tray_visibility();
             self.app_hidden_by_launcher = false;
             spaces::set_dock_visibility(
@@ -1178,6 +1195,24 @@ impl<'a> Shell<'a> {
         }
     }
 
+    /// Keeps macOS sudden termination enabled only while hidden in Accessory mode and idle,
+    /// so logout/shutdown isn't blocked when running in the menu bar while Dock Quit still
+    /// routes through `CloseRequested` whenever the Dock icon is shown.
+    #[cfg(target_os = "macos")]
+    fn sync_sudden_termination(&mut self) {
+        let policy = spaces::activation_policy(
+            self.visible,
+            self.launcher.ui.settings.hide_from_dock_when_hidden,
+            self.launcher.tray.is_some(),
+            self.launcher.ui.settings.close_to_tray,
+        );
+        let allow = spaces::allow_sudden_termination(policy, self.launcher.ui.busy());
+        if self.applied_sudden_termination != allow {
+            spaces::set_sudden_termination(allow);
+            self.applied_sudden_termination = allow;
+        }
+    }
+
     /// Puts the window away without quitting where hiding is supported, or closes it to the tray
     /// otherwise. On macOS, the Dock or an enabled tray icon can bring the hidden app back.
     fn put_away(&mut self, ctx: &egui::Context) {
@@ -1193,6 +1228,7 @@ impl<'a> Shell<'a> {
                 );
                 hiding::hide();
                 self.app_hidden_by_launcher = true;
+                self.sync_sudden_termination();
             }
             #[cfg(not(target_os = "macos"))]
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -1214,7 +1250,10 @@ impl eframe::App for Shell<'_> {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let requests = self.launcher.tick(ctx);
         #[cfg(target_os = "macos")]
-        self.sync_tray_visibility();
+        {
+            self.sync_tray_visibility();
+            self.sync_sudden_termination();
+        }
         #[cfg(target_os = "macos")]
         if should_restore_after_system_unhide(self.app_hidden_by_launcher, hiding::is_hidden()) {
             self.show(ctx);
@@ -1243,7 +1282,9 @@ impl eframe::App for Shell<'_> {
         if ctx.input(|i| i.viewport().close_requested()) && !self.quitting && !self.launcher.closed_to_tray {
             match on_close(self.launcher.tray.is_some(), self.launcher.ui.settings.close_to_tray, self.window_hides) {
                 OnClose::Hide => {
-                    self.launcher.ui.hidden_to_tray(&mut self.launcher.host);
+                    if self.visible {
+                        self.launcher.ui.hidden_to_tray(&mut self.launcher.host);
+                    }
                     ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                     self.put_away(ctx);
                 }
@@ -1354,9 +1395,20 @@ mod tests {
         assert!(!should_hide_app_for_hidden_start(false, false));
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
-    fn hiding_from_the_dock_is_disabled_by_default() {
-        assert!(!Settings::default().hide_from_dock_when_hidden);
+    fn sudden_termination_only_allows_idle_accessory_mode() {
+        use objc2_app_kit::NSApplicationActivationPolicy;
+
+        assert!(!spaces::allow_sudden_termination(NSApplicationActivationPolicy::Regular, false));
+        assert!(!spaces::allow_sudden_termination(NSApplicationActivationPolicy::Regular, true));
+        assert!(!spaces::allow_sudden_termination(NSApplicationActivationPolicy::Accessory, true));
+        assert!(spaces::allow_sudden_termination(NSApplicationActivationPolicy::Accessory, false));
+    }
+
+    #[test]
+    fn hiding_from_the_dock_is_enabled_by_default() {
+        assert!(Settings::default().hide_from_dock_when_hidden);
     }
 
     /// What the tests can see of a [`Quiet`] backend, and its clock.
@@ -1610,6 +1662,8 @@ mod tests {
             app_hidden_by_launcher: false,
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
+            #[cfg(target_os = "macos")]
+            applied_sudden_termination: false,
             applied_follow: None,
         };
         shell.put_away(&ctx);
@@ -1631,6 +1685,8 @@ mod tests {
             app_hidden_by_launcher: false,
             #[cfg(target_os = "macos")]
             applied_tray_visibility: None,
+            #[cfg(target_os = "macos")]
+            applied_sudden_termination: false,
             applied_follow: None,
         };
         shell.put_away(&ctx);

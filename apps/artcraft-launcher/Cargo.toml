@@ -44,10 +44,13 @@ tray-icon = "0.26"
 # tray-icon; pinned exactly to those versions.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "=0.6.5"
-objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSEnumerator"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSProcessInfo"] }
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSApplication", "NSResponder", "NSWindow", "NSWorkspace"] }
 # The app menu whose Quit hides the hub instead of terminating. Same muda as tray-icon.
 muda = { version = "0.21.2", default-features = false }
+# Route Dock Quit (NSApplication terminate:) through CloseRequested so the menu bar icon stays.
+# Already in Cargo.lock through eframe (patched to storytold/winit at the workspace root).
+winit = { version = "0.30.13", default-features = false }
 
 # Windows only: the "Animation effects" setting (motion.rs). Already in Cargo.lock through
 # artcraft-launcher-native.

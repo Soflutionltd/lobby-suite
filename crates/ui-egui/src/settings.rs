@@ -326,7 +326,7 @@ impl Default for Settings {
             language: "auto".to_string(),
             close_to_tray: true,
             show_on_current_desktop: true,
-            hide_from_dock_when_hidden: false,
+            hide_from_dock_when_hidden: true,
             check_every: CheckEvery::Hour,
             auto_update: true,
             batch_updates: false,

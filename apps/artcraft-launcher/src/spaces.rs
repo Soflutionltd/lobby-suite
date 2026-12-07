@@ -7,6 +7,7 @@
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSWindowCollectionBehavior};
+use objc2_foundation::NSProcessInfo;
 
 /// Selects whether the launcher has a Dock icon for the current visibility and tray preferences.
 pub(super) fn activation_policy(
@@ -19,6 +20,25 @@ pub(super) fn activation_policy(
         NSApplicationActivationPolicy::Accessory
     } else {
         NSApplicationActivationPolicy::Regular
+    }
+}
+
+/// Whether macOS may terminate this process cleanly at logout/shutdown without sending
+/// `applicationShouldTerminate:`. Only allowed when the app is hidden in the menu bar (no Dock
+/// icon) and idle: while in the Dock, Quit must go through `CloseRequested` to hide the window,
+/// and while an install or update is running, macOS must not kill the process mid-flight.
+pub(super) fn allow_sudden_termination(policy: NSApplicationActivationPolicy, busy: bool) -> bool {
+    policy == NSApplicationActivationPolicy::Accessory && !busy
+}
+
+/// Toggles macOS sudden termination. Callers must only invoke this on state transitions so
+/// `enableSuddenTermination` and `disableSuddenTermination` remain strictly balanced.
+pub fn set_sudden_termination(enabled: bool) {
+    let info = NSProcessInfo::processInfo();
+    if enabled {
+        info.enableSuddenTermination();
+    } else {
+        info.disableSuddenTermination();
     }
 }
 
