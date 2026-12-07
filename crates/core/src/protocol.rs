@@ -99,12 +99,17 @@ pub enum Command {
     /// waiting go in this order.
     DownloadOrder(Vec<String>),
 
-    /// Ask for the AI agents state (the gateway, the switch, the MCP clients).
+    /// Ask for the AI agents state (the gateway, per-app switches, the MCP clients).
     McpState,
-    /// Let AI agents use the Craft apps (writes the gateway's app list), or stop them (removes the
-    /// list and the client entries the launcher added).
-    McpSetAgents {
+    /// Allow or cut one installed Craft app for AI agents (rewrites the gateway's app list).
+    McpSetApp {
+        id: String,
         enabled: bool,
+    },
+    /// Tighten or widen how far agents may use one allowed app.
+    McpSetAppAccess {
+        id: String,
+        access: McpAppAccess,
     },
     /// Add the one gateway entry to an MCP client's configuration, or remove it.
     McpSetClient {
@@ -465,18 +470,39 @@ pub struct McpClientState {
     pub restartable: bool,
 }
 
+/// How far agents may use one app through the gateway.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum McpAppAccess {
+    /// Every tool the app offers.
+    #[default]
+    Full,
+    /// Only tools the app marks read-only.
+    ReadOnly,
+}
+
+/// One installed Craft app in Settings › AI agents.
+#[derive(Clone, Debug, PartialEq)]
+pub struct McpAppState {
+    pub id: String,
+    pub name: String,
+    /// Whether agents may reach this app.
+    pub enabled: bool,
+    pub access: McpAppAccess,
+}
+
 /// AI agents and the Craft apps: the `craft-ai-mcp` gateway (found beside the launcher?), the
-/// switch, and the MCP clients.
+/// per-app switches, and the MCP clients.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct McpAgents {
     /// The `AI-MCP` feature flag: without it Settings shows nothing about agents.
     pub flag_on: bool,
     pub gateway_found: bool,
+    /// True while at least one app is allowed (the gateway's app list is present).
     pub enabled: bool,
-    /// How many installed apps agents can reach (those with a CLI).
-    pub apps: usize,
+    /// Installed apps that can serve MCP, each with its own switch and access.
+    pub apps: Vec<McpAppState>,
     pub clients: Vec<McpClientState>,
-    /// The gateway clients start, while agents are on: what Copy puts in a configuration.
+    /// The gateway clients start, while at least one app is allowed: what Copy puts in a configuration.
     pub gateway: Option<String>,
 }
 

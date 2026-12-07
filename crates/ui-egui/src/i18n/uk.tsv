@@ -457,6 +457,10 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Copy the configuration and paste it into the client's MCP settings.	Скопіюйте конфігурацію та вставте її в налаштування MCP клієнта.
 	Downloads running together share your connection, so each one is slower.	Одночасні завантаження ділять пропускну здатність з’єднання, тому кожне з них повільніше.
 	Let AI agents use Craft apps	Дозволити ШІ-агентам використовувати застосунки Craft
+	AI apps that use MCP, such as Claude, Cursor or LM Studio, connect once through Lobby Suite. Allow each Craft app below; turn one off to hide its tools without touching the others. Read-only keeps tools the app marks as read-only.	Застосунки ШІ з MCP, як-от Claude, Cursor або LM Studio, підключаються один раз через Lobby Suite. Дозвольте кожен застосунок Craft нижче; вимкнення одного ховає лише його інструменти. Лише читання залишає інструменти, які застосунок позначив як лише для читання.
+	No installed Craft app with an MCP CLI was found.	Не знайдено встановленого застосунку Craft з MCP CLI.
+	Read-only	Лише читання
+	Off	Вимкнено
 	No limit	Без обмежень
 	Other clients	Інші клієнти
 	Quick install	Швидке встановлення

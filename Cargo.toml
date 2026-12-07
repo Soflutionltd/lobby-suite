@@ -39,8 +39,8 @@ craft-flags = { version = "=0.1.0", git = "https://github.com/storytold/craft-li
 # `NIGHTLY_V1_CONTRACT`, `nightly_package_id`, `nightly_flatpak_id`, `launch_arguments`).
 craft-nightly = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24" }
 # The agents switch and app list (Settings › AI agents), shared with the craft-ai-mcp gateway and
-# every Craft app. Pinned to the merge of storytold/craft-ai-integrations#197.
-craft-ai-agents = { git = "https://github.com/storytold/craft-ai-integrations", rev = "0d76ea02a06299a5a6eee1993863fbcafe9c2cc3" }
+# every Craft app. Soflution fork: per-app access + live allow-list reload.
+craft-ai-agents = { git = "https://github.com/Soflutionltd/craft-ai-integrations", rev = "9b5a9c3beb98db24f140fe040e9db87fedf40f78" }
 craft-update = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "de994d8ddfbd4cb78a1b05d690bd86e41c680ca4" }
 craft-ui = { version = "=0.1.0", git = "https://github.com/storytold/craft-libs", rev = "de994d8ddfbd4cb78a1b05d690bd86e41c680ca4" }
 # The Fonts page: Craft Font Manager's panel, the font store and the installed fonts.

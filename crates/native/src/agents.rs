@@ -1,18 +1,20 @@
-//! AI agents and the Craft apps: one switch in Settings, and one entry in each MCP client.
+//! AI agents and the Craft apps: one MCP entry for every client, and one switch per app.
 //!
-//! With the switch on, the launcher writes the installed apps and their CLIs into
-//! `ArtCraft/mcp/apps.json` (the list the `craft-ai-mcp` gateway reads, see
-//! `docs/CRAFT-AI-MCP.md` in storytold/craft-ai-integrations), and can add one stdio entry,
-//! `ArtCraft` → `craft-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
-//! Through that one entry an agent reaches every installed app, without one entry per app.
+//! Lobby Suite writes the allowed apps and their CLIs into `ArtCraft/mcp/apps.json` (the list the
+//! `craft-ai-mcp` gateway reads), and can add one stdio entry, `ArtCraft` → `craft-ai-mcp --stdio`,
+//! to Claude Desktop, Claude Code, Cursor and LM Studio. Through that one entry an agent reaches
+//! only the apps that are allowed here. Each app also stores an access level (full or read-only)
+//! in `consent.json`; cutting one app rewrites the list without touching the others.
 //!
-//! Turning the switch off removes the list and the entries this module added. A client
-//! configuration that does not parse is never overwritten, and entries other than ours are kept.
+//! A client configuration that does not parse is never overwritten, and entries other than ours
+//! are kept.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+use artcraft_launcher_core::protocol::{McpAgents, McpAppAccess, McpAppState, McpClient, McpClientState};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use artcraft_launcher_core::CraftApp;
@@ -22,8 +24,11 @@ pub use artcraft_launcher_core::mcp_config::SERVER_KEY;
 /// The app list and its folder override, from `craft-ai-agents` (the one place that reads and
 /// writes them, for the launcher, the gateway and every app).
 pub use craft_ai_agents::{APPS_FILE, DIR_ENV};
+/// Per-app switches and access levels, beside [`APPS_FILE`].
+pub const CONSENT_FILE: &str = "consent.json";
 /// Largest client configuration read; anything bigger is not a configuration file.
 const MAX_CONFIG_BYTES: u64 = 64 << 20;
+const CONSENT_VERSION: u32 = 1;
 
 /// The app list's folder: [`DIR_ENV`], otherwise `ArtCraft/mcp` in the per-user local
 /// configuration folder (beside the AI layer's `ArtCraft/ai`).
@@ -31,27 +36,129 @@ pub fn mcp_dir() -> Option<PathBuf> {
     craft_ai_agents::agents_dir()
 }
 
-/// The app list for `services`: each app with a CLI, started as plain `<cli> mcp`. By the suite's
-/// rule that command works in the app's open window when the app runs and accepts agents, and
-/// headless otherwise, so no app needs other arguments. Apps without a CLI beside them are left out.
-pub fn app_entries(services: &[InstalledApp]) -> Vec<craft_ai_agents::AppEntry> {
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct ConsentFile {
+    version: u32,
+    #[serde(default)]
+    apps: BTreeMap<String, ConsentApp>,
+}
+
+impl Default for ConsentFile {
+    fn default() -> Self {
+        Self { version: CONSENT_VERSION, apps: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct ConsentApp {
+    enabled: bool,
+    #[serde(default)]
+    access: ConsentAccess,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum ConsentAccess {
+    #[default]
+    Full,
+    ReadOnly,
+}
+
+impl From<ConsentAccess> for McpAppAccess {
+    fn from(value: ConsentAccess) -> Self {
+        match value {
+            ConsentAccess::Full => McpAppAccess::Full,
+            ConsentAccess::ReadOnly => McpAppAccess::ReadOnly,
+        }
+    }
+}
+
+impl From<McpAppAccess> for ConsentAccess {
+    fn from(value: McpAppAccess) -> Self {
+        match value {
+            McpAppAccess::Full => ConsentAccess::Full,
+            McpAppAccess::ReadOnly => ConsentAccess::ReadOnly,
+        }
+    }
+}
+
+impl From<ConsentAccess> for craft_ai_agents::AppAccess {
+    fn from(value: ConsentAccess) -> Self {
+        match value {
+            ConsentAccess::Full => craft_ai_agents::AppAccess::Full,
+            ConsentAccess::ReadOnly => craft_ai_agents::AppAccess::ReadOnly,
+        }
+    }
+}
+
+fn read_consent(dir: &Path) -> ConsentFile {
+    let path = dir.join(CONSENT_FILE);
+    let Ok(bytes) = std::fs::read(&path) else {
+        return ConsentFile { version: CONSENT_VERSION, apps: BTreeMap::new() };
+    };
+    match serde_json::from_slice::<ConsentFile>(&bytes) {
+        Ok(c) if c.version == CONSENT_VERSION => c,
+        _ => ConsentFile { version: CONSENT_VERSION, apps: BTreeMap::new() },
+    }
+}
+
+fn write_consent(dir: &Path, consent: &ConsentFile) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("couldn't create {} ({e})", dir.display()))?;
+    let path = dir.join(CONSENT_FILE);
+    let text = serde_json::to_string_pretty(consent).map_err(|e| e.to_string())?;
+    crate::paths::write_atomic(&path, text.as_bytes())
+}
+
+/// Seed consent from an existing `apps.json` written by the old global switch (every listed app
+/// stays allowed with full access).
+fn migrate_consent_from_apps(dir: &Path, consent: &mut ConsentFile) {
+    if !consent.apps.is_empty() {
+        return;
+    }
+    let Ok(Some((apps, _))) = craft_ai_agents::load(dir) else {
+        return;
+    };
+    for app in apps {
+        consent.apps.insert(app.id, ConsentApp { enabled: true, access: ConsentAccess::Full });
+    }
+}
+
+/// The app list for allowed apps in `services`: each with a CLI, started as plain `<cli> mcp`.
+fn app_entries(services: &[InstalledApp], consent: &ConsentFile) -> Vec<craft_ai_agents::AppEntry> {
     services
         .iter()
         .filter_map(|s| {
+            let row = consent.apps.get(&s.id)?;
+            if !row.enabled {
+                return None;
+            }
             let cli = s.cli_path.as_ref().filter(|p| p.is_absolute())?;
-            Some(craft_ai_agents::AppEntry { id: s.id.clone(), name: s.name.clone(), command: cli.clone(), args: vec!["mcp".to_string()] })
+            Some(craft_ai_agents::AppEntry {
+                id: s.id.clone(),
+                name: s.name.clone(),
+                command: cli.clone(),
+                args: vec!["mcp".to_string()],
+                access: row.access.into(),
+            })
         })
         .collect()
 }
 
-/// Whether agents are on: the app list exists in `dir`.
+/// Whether any app is allowed: the app list exists in `dir`.
 pub fn enabled(dir: &Path) -> bool {
     craft_ai_agents::switched_on_in(dir)
 }
 
-/// Write (or refresh) the app list in `dir`.
+/// Write (or refresh) the gateway's app list from consent, or remove it when nothing is allowed.
 pub fn write_apps(dir: &Path, services: &[InstalledApp]) -> Result<(), String> {
-    craft_ai_agents::write(dir, &app_entries(services))
+    let mut consent = read_consent(dir);
+    migrate_consent_from_apps(dir, &mut consent);
+    let _ = write_consent(dir, &consent);
+    let entries = app_entries(services, &consent);
+    if entries.is_empty() {
+        return remove_apps(dir);
+    }
+    craft_ai_agents::write(dir, &entries)
 }
 
 /// Remove the app list in `dir`. A missing list is fine.
@@ -327,22 +434,40 @@ fn lock() -> MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What Settings shows. While agents are on, the app list and the gateway copy are refreshed
+/// What Settings shows. While any app is allowed, the app list and the gateway copy are refreshed
 /// first, so an app installed (or a gateway updated) since then is used too; a failed refresh
 /// keeps the previous ones.
 pub fn state(services: &[InstalledApp]) -> McpAgents {
     let flag_on = flag_on();
     let dir = mcp_dir();
-    let on = {
+    let (on, apps) = {
         let _guard = lock();
-        let on = flag_on && dir.as_deref().is_some_and(enabled);
-        if on && let Some(d) = &dir {
+        let mut consent = dir.as_deref().map(read_consent).unwrap_or_default();
+        if let Some(d) = dir.as_deref() {
+            migrate_consent_from_apps(d, &mut consent);
+        }
+        if flag_on && let Some(d) = &dir {
             let _ = write_apps(d, services);
             if let Some(src) = locate_gateway() {
                 let _ = install_gateway(&src, d);
             }
+            consent = read_consent(d);
         }
-        on
+        let apps: Vec<McpAppState> = services
+            .iter()
+            .filter(|s| s.cli_path.as_ref().is_some_and(|p| p.is_absolute()))
+            .map(|s| {
+                let row = consent.apps.get(&s.id);
+                McpAppState {
+                    id: s.id.clone(),
+                    name: s.name.clone(),
+                    enabled: row.is_some_and(|r| r.enabled),
+                    access: row.map(|r| r.access.into()).unwrap_or_default(),
+                }
+            })
+            .collect();
+        let on = flag_on && apps.iter().any(|a| a.enabled) && dir.as_deref().is_some_and(enabled);
+        (on, apps)
     };
     let clients = CLIENTS
         .iter()
@@ -358,14 +483,7 @@ pub fn state(services: &[InstalledApp]) -> McpAgents {
         })
         .collect();
     let gateway = dir.as_deref().filter(|_| on).map(gateway_copy).filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned());
-    McpAgents {
-        flag_on,
-        gateway_found: locate_gateway().is_some(),
-        enabled: on,
-        gateway,
-        apps: services.iter().filter(|s| s.cli_path.as_ref().is_some_and(|p| p.is_absolute())).count(),
-        clients,
-    }
+    McpAgents { flag_on, gateway_found: locate_gateway().is_some(), enabled: on, apps, clients, gateway }
 }
 
 /// Whether the `AI-MCP` feature flag is on (`ArtCraft/flags.toml`, `CRAFT_FLAGS`).
@@ -377,34 +495,48 @@ const NO_FLAG: &str = "the AI-MCP feature flag is off (ArtCraft/flags.toml or CR
 
 const NO_GATEWAY: &str = "the Craft gateway (craft-ai-mcp) is not installed beside the launcher";
 
-/// Turn agents on (copy the gateway, write the app list) or off (remove the list, every client
-/// entry this module added, and the copy). All clients are tried; the first error is returned.
-pub fn set_enabled(on: bool, services: &[InstalledApp]) -> Result<(), String> {
+/// Allow or cut one app for agents. Rewrites `apps.json` so a running gateway picks up the change.
+pub fn set_app(id: &str, enabled_flag: bool, services: &[InstalledApp]) -> Result<(), String> {
+    if !services.iter().any(|s| s.id == id && s.cli_path.as_ref().is_some_and(|p| p.is_absolute())) {
+        return Err(format!("no installed Craft app `{id}` with an MCP CLI"));
+    }
     let dir = mcp_dir().ok_or("couldn't find the per-user configuration folder")?;
     let _guard = lock();
-    if on {
-        if !flag_on() {
-            return Err(NO_FLAG.into());
-        }
+    if enabled_flag && !flag_on() {
+        return Err(NO_FLAG.into());
+    }
+    let mut consent = read_consent(&dir);
+    migrate_consent_from_apps(&dir, &mut consent);
+    let access = consent.apps.get(id).map(|a| a.access).unwrap_or_default();
+    consent.apps.insert(id.to_string(), ConsentApp { enabled: enabled_flag, access });
+    write_consent(&dir, &consent)?;
+    if enabled_flag {
         let src = locate_gateway().ok_or(NO_GATEWAY)?;
         install_gateway(&src, &dir)?;
-        return write_apps(&dir, services);
     }
-    let mut first_error = remove_apps(&dir).err();
-    for c in CLIENTS {
-        if let Some((config, _)) = client_paths(c)
-            && let Err(e) = unregister(&config, &gateway_copy(&dir))
-        {
-            first_error.get_or_insert(e);
-        }
-    }
-    // A client still running the copy keeps it busy on Windows; it goes next time.
-    let _ = std::fs::remove_file(gateway_copy(&dir));
-    first_error.map_or(Ok(()), Err)
+    write_apps(&dir, services)
 }
 
-/// Add the gateway entry to `client`, or remove it. Adding needs agents on; the entry names the
-/// gateway copy in [`mcp_dir`].
+/// Change how far agents may use an allowed app.
+pub fn set_app_access(id: &str, access: McpAppAccess, services: &[InstalledApp]) -> Result<(), String> {
+    if !services.iter().any(|s| s.id == id && s.cli_path.as_ref().is_some_and(|p| p.is_absolute())) {
+        return Err(format!("no installed Craft app `{id}` with an MCP CLI"));
+    }
+    let dir = mcp_dir().ok_or("couldn't find the per-user configuration folder")?;
+    let _guard = lock();
+    if !flag_on() {
+        return Err(NO_FLAG.into());
+    }
+    let mut consent = read_consent(&dir);
+    migrate_consent_from_apps(&dir, &mut consent);
+    let enabled_flag = consent.apps.get(id).is_some_and(|a| a.enabled);
+    consent.apps.insert(id.to_string(), ConsentApp { enabled: enabled_flag, access: access.into() });
+    write_consent(&dir, &consent)?;
+    write_apps(&dir, services)
+}
+
+/// Add the gateway entry to `client`, or remove it. Adding needs at least one app allowed; the
+/// entry names the gateway copy in [`mcp_dir`].
 pub fn set_client(client: McpClient, added: bool) -> Result<(), String> {
     let (config, _) = client_paths(client).ok_or("couldn't find the home folder")?;
     let dir = mcp_dir().ok_or("couldn't find the per-user configuration folder")?;
@@ -416,7 +548,7 @@ pub fn set_client(client: McpClient, added: bool) -> Result<(), String> {
     }
     let _guard = lock();
     if !enabled(&dir) {
-        return Err("turn on \"Let AI agents use Craft apps\" first".into());
+        return Err("allow at least one Craft app under Settings › AI agents first".into());
     }
     let copy = gateway_copy(&dir);
     let gateway = match locate_gateway() {

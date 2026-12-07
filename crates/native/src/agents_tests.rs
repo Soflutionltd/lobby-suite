@@ -22,7 +22,11 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
         service("wordcraft", "WordCraft", None),
         service("relcraft", "RelCraft", Some(PathBuf::from("relative/cli"))),
     ];
-    let apps = app_entries(&services);
+    let mut consent = ConsentFile { version: 1, apps: Default::default() };
+    for id in ["photocraft", "vectorcraft", "wordcraft", "relcraft"] {
+        consent.apps.insert(id.into(), ConsentApp { enabled: true, access: ConsentAccess::Full });
+    }
+    let apps = app_entries(&services, &consent);
     assert_eq!(apps.len(), 2, "apps without an absolute CLI are left out");
     assert_eq!((apps[0].id.as_str(), apps[0].name.as_str()), ("photocraft", "PhotoCraft"));
     assert_eq!(apps[0].command, cli("photocraft-cli.exe"));
@@ -30,6 +34,7 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
     assert!(apps.iter().all(|a| a.args == ["mcp"]), "{apps:?}");
     // Written in the gateway's format, which the gateway reads back the same.
     let list = dir.path().join("list");
+    write_consent(&list, &consent).unwrap();
     write_apps(&list, &services).unwrap();
     let (back, skipped) = craft_ai_agents::load(&list).unwrap().unwrap();
     assert!(skipped.is_empty(), "{skipped:?}");
@@ -73,8 +78,11 @@ fn claude_desktop_data_moved_to_claude_data_is_used() {
 fn switching_on_and_off() {
     let dir = tempfile::tempdir().unwrap();
     assert!(!enabled(dir.path()));
+    // An empty allow-list removes apps.json: agents stay off until an app is allowed.
     write_apps(dir.path(), &[]).unwrap();
-    assert!(enabled(dir.path()));
+    assert!(!enabled(dir.path()));
+    craft_ai_agents::write(dir.path(), &[]).unwrap();
+    assert!(enabled(dir.path()), "an empty apps.json still means the gateway is on");
     remove_apps(dir.path()).unwrap();
     assert!(!enabled(dir.path()));
     remove_apps(dir.path()).unwrap();
@@ -83,7 +91,7 @@ fn switching_on_and_off() {
 #[test]
 fn a_broken_app_list_does_not_grant_agents_access() {
     let dir = tempfile::tempdir().unwrap();
-    write_apps(dir.path(), &[]).unwrap();
+    craft_ai_agents::write(dir.path(), &[]).unwrap();
     assert!(enabled(dir.path()));
     std::fs::write(dir.path().join(APPS_FILE), b"not json").unwrap();
     assert!(!enabled(dir.path()));

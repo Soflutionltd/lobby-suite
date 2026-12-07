@@ -4885,18 +4885,19 @@ fn launcher_version_padlock_confirms_and_returns_to_settings() {
     assert!(sent.borrow().iter().any(|c| matches!(c, Command::Configure(options) if options.launcher_version == VersionTrack::Stable)));
 }
 
-/// Settings › AI agents: the switch, and Add / Remove per MCP client, each sending one command.
+/// Settings › AI agents: per-app switches, and Add / Remove per MCP client, each sending one command.
 #[test]
 fn ai_agents_switch_and_client_buttons_send_their_commands() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use artcraft_launcher_core::protocol::{McpAgents, McpAppAccess, McpAppState, McpClient, McpClientState};
     let client = |client, name: &str, installed, added| McpClientState { client, name: name.into(), installed, added, restartable: false };
+    let app = |id: &str, name: &str| McpAppState { id: id.into(), name: name.into(), enabled: true, access: McpAppAccess::Full };
     let mut evs = events();
     evs.push(Event::Mcp {
         agents: McpAgents {
             flag_on: true,
             gateway_found: true,
             enabled: true,
-            apps: 3,
+            apps: vec![app("photocraft", "PhotoCraft"), app("wordcraft", "WordCraft"), app("courly", "Courly")],
             clients: vec![
                 client(McpClient::ClaudeDesktop, "Claude Desktop", true, false),
                 client(McpClient::Cursor, "Cursor", true, true),
@@ -4925,12 +4926,12 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
     h.run_steps(3);
     h.get_by_label("Remove").click();
     h.run_steps(3);
-    h.get_by_label("Let AI agents use Craft apps").click();
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "PhotoCraft").click();
     h.run_steps(2);
     let sent = sent.borrow();
     assert!(sent.iter().any(|c| matches!(c, Command::McpSetClient { client: McpClient::ClaudeDesktop, added: true })));
     assert!(sent.iter().any(|c| matches!(c, Command::McpSetClient { client: McpClient::Cursor, added: false })));
-    assert!(sent.iter().any(|c| matches!(c, Command::McpSetAgents { enabled: false })));
+    assert!(sent.iter().any(|c| matches!(c, Command::McpSetApp { id, enabled: false } if id == "photocraft")));
     assert!(
         !sent.iter().any(|c| matches!(c, Command::McpSetClient { client: McpClient::LmStudio, .. })),
         "a client that isn't installed has no button"
@@ -4941,12 +4942,12 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
 /// restart and goes away. Clients the launcher can't restart get no such offer.
 #[test]
 fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use artcraft_launcher_core::protocol::{McpAgents, McpAppAccess, McpAppState, McpClient, McpClientState};
     let agents = |added| McpAgents {
         flag_on: true,
         gateway_found: true,
         enabled: true,
-        apps: 3,
+        apps: vec![McpAppState { id: "photocraft".into(), name: "PhotoCraft".into(), enabled: true, access: McpAppAccess::Full }],
         clients: vec![
             McpClientState { client: McpClient::ClaudeDesktop, name: "Claude Desktop".into(), installed: true, added, restartable: true },
             McpClientState { client: McpClient::ClaudeCode, name: "Claude Code".into(), installed: true, added, restartable: false },
@@ -4986,22 +4987,23 @@ fn ai_agents_without_the_gateway_offer_no_switch() {
     h.get_by_label("Settings").click();
     h.run_steps(4);
     h.get_by_label("The Craft gateway (craft-ai-mcp) is not installed beside the launcher.");
-    assert!(h.query_by_label("Let AI agents use Craft apps").is_none());
+    h.get_by_label("No installed Craft app with an MCP CLI was found.");
 }
 
-/// When the gateway went away while agents were on, they can still be turned off and the entries
-/// removed; only adding is gone.
+/// When the gateway went away while apps were allowed, they can still be cut and the entries
+/// removed; only adding a client is gone.
 #[test]
 fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use artcraft_launcher_core::protocol::{McpAgents, McpAppAccess, McpAppState, McpClient, McpClientState};
     let client = |client, name: &str, added| McpClientState { client, name: name.into(), installed: true, added, restartable: false };
+    let app = |id: &str, name: &str| McpAppState { id: id.into(), name: name.into(), enabled: true, access: McpAppAccess::Full };
     let mut evs = events();
     evs.push(Event::Mcp {
         agents: McpAgents {
             flag_on: true,
             gateway_found: false,
             enabled: true,
-            apps: 2,
+            apps: vec![app("photocraft", "PhotoCraft"), app("courly", "Courly")],
             clients: vec![client(McpClient::ClaudeDesktop, "Claude Desktop", false), client(McpClient::Cursor, "Cursor", true)],
             gateway: None,
         },
@@ -5016,11 +5018,11 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
     assert_eq!(h.query_all_by_label("Add").count(), 1, "nothing to add without the gateway");
     h.get_by_label("Remove").click();
     h.run_steps(3);
-    h.get_by_label("Let AI agents use Craft apps").click();
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "PhotoCraft").click();
     h.run_steps(3);
     let sent = sent.borrow();
     assert!(sent.iter().any(|c| matches!(c, Command::McpSetClient { client: McpClient::Cursor, added: false })));
-    assert!(sent.iter().any(|c| matches!(c, Command::McpSetAgents { enabled: false })));
+    assert!(sent.iter().any(|c| matches!(c, Command::McpSetApp { id, enabled: false } if id == "photocraft")));
 }
 
 /// With the `AI-MCP` flag off, Settings shows nothing about agents, and nothing to switch flags:
@@ -5029,12 +5031,12 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
 fn ai_agents_stay_hidden_until_their_flag_is_on() {
     use artcraft_launcher_core::protocol::McpAgents;
     let mut evs = events();
-    evs.push(Event::Mcp { agents: McpAgents { flag_on: false, gateway_found: true, enabled: true, apps: 3, clients: vec![], gateway: None } });
+    evs.push(Event::Mcp { agents: McpAgents { flag_on: false, gateway_found: true, enabled: true, apps: vec![], clients: vec![], gateway: None } });
     let (mut h, _sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    assert!(h.query_by_label("Let AI agents use Craft apps").is_none(), "no agents box without the flag");
+    assert!(h.query_by_label("AI agents").is_none(), "no agents box without the flag");
     assert!(h.query_by_label("Experimental features").is_none(), "flags have no switches in Settings");
     assert!(h.query_by_label("AI agents (MCP)").is_none());
 }

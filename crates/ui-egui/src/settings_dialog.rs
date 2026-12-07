@@ -2,7 +2,7 @@
 //! groups of settings in boxes, two columns once the window is wide enough.
 
 use artcraft_launcher_core::mcp_config::{McpConfigFormat, mcp_config};
-use artcraft_launcher_core::protocol::{Command, McpClientState};
+use artcraft_launcher_core::protocol::{Command, McpAppAccess, McpAppState, McpClientState};
 use artcraft_launcher_core::{Os, PackageKind};
 use egui::{RichText, Ui, vec2};
 
@@ -436,10 +436,9 @@ impl LauncherUi {
         self.settings.theme = theme_choice;
     }
 
-    /// AI agents: one switch that lets MCP clients reach every installed Craft app through the
-    /// `craft-ai-mcp` gateway (it is the person's consent: off, no agent reaches any app), then
-    /// quick install (Add/Remove per MCP client found here) and the configuration to copy for any
-    /// other client.
+    /// AI agents: one switch per installed Craft app (and an access level), then quick install
+    /// (Add/Remove per MCP client) and the configuration to copy for any other client. One MCP
+    /// entry reaches every allowed app; cutting an app removes only that app's tools.
     fn settings_agents(&mut self, ui: &mut Ui) {
         // Behind the `AI-MCP` feature flag, set in `ArtCraft/flags.toml` or `CRAFT_FLAGS` only.
         if !self.caps.manage_apps || !self.mcp_agents.flag_on {
@@ -450,26 +449,31 @@ impl LauncherUi {
             note(
                 ui,
                 tl!(
-                    "While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed."
+                    "AI apps that use MCP, such as Claude, Cursor or LM Studio, connect once through Lobby Suite. Allow each Craft app below; turn one off to hide its tools without touching the others. Read-only keeps tools the app marks as read-only."
                 ),
             );
             ui.add_space(8.0);
             let agents = self.mcp_agents.clone();
             if !agents.gateway_found {
                 ui.label(RichText::new(tl!("The Craft gateway (craft-ai-mcp) is not installed beside the launcher.")).size(12.0).color(t.muted));
-                // Turning on needs the gateway; turning off and removing entries never does.
-                if !agents.enabled {
-                    return;
+            }
+            ui.label(RichText::new(tl!("Apps")).strong());
+            if agents.apps.is_empty() {
+                ui.label(RichText::new(tl!("No installed Craft app with an MCP CLI was found.")).size(12.0).color(t.muted));
+            } else {
+                for app in &agents.apps {
+                    self.draw_app_consent_row(ui, &t, app, agents.gateway_found);
                 }
             }
-            let mut on = agents.enabled;
-            if ui.checkbox(&mut on, tl!("Let AI agents use Craft apps")).changed() && on != agents.enabled {
-                self.act_command(Command::McpSetAgents { enabled: on });
-            }
+            let allowed = agents.apps.iter().filter(|a| a.enabled).count();
+            ui.label(
+                RichText::new(tl!("Apps agents can reach: {count}").replace("{count}", &allowed.to_string()))
+                    .size(12.0)
+                    .color(t.muted),
+            );
             if !agents.enabled {
                 return;
             }
-            ui.label(RichText::new(tl!("Apps agents can reach: {count}").replace("{count}", &agents.apps.to_string())).size(12.0).color(t.muted));
             ui.add_space(10.0);
             ui.label(RichText::new(tl!("Quick install")).strong());
             note(ui, tl!("Adds the Craft apps to that client. Restart the client afterwards."));
@@ -495,6 +499,26 @@ impl LauncherUi {
                         }
                     }
                 });
+            }
+        });
+    }
+
+    /// One Craft app: allow/cut, and full vs read-only access while allowed.
+    fn draw_app_consent_row(&mut self, ui: &mut Ui, t: &Tokens, app: &McpAppState, can_enable: bool) {
+        ui.horizontal(|ui| {
+            let mut on = app.enabled;
+            let enabled_changed = ui.add_enabled(can_enable || app.enabled, egui::Checkbox::new(&mut on, app.name.as_str())).changed();
+            if enabled_changed && on != app.enabled {
+                self.act_command(Command::McpSetApp { id: app.id.clone(), enabled: on });
+            }
+            if app.enabled {
+                let mut read_only = app.access == McpAppAccess::ReadOnly;
+                if ui.checkbox(&mut read_only, tl!("Read-only")).changed() {
+                    let access = if read_only { McpAppAccess::ReadOnly } else { McpAppAccess::Full };
+                    self.act_command(Command::McpSetAppAccess { id: app.id.clone(), access });
+                }
+            } else {
+                ui.label(RichText::new(tl!("Off")).size(12.0).color(t.muted));
             }
         });
     }

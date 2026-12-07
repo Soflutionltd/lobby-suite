@@ -408,6 +408,10 @@ materialcraft	Preview materials in 2D and on 3D models.	Pregledajte materijale u
 	Flags added each time the app is opened	Opcije koje se dodaju pri svakom otvaranju aplikacije
 	Launch options…	Opcije pokretanja…
 	Let AI agents use Craft apps	Dozvoli AI agentima da koriste Craft aplikacije
+	AI apps that use MCP, such as Claude, Cursor or LM Studio, connect once through Lobby Suite. Allow each Craft app below; turn one off to hide its tools without touching the others. Read-only keeps tools the app marks as read-only.	AI aplikacije koje koriste MCP, kao što su Claude, Cursor ili LM Studio, povezuju se jednom preko Lobby Suite. Dozvolite svaku Craft aplikaciju ispod; isključivanje jedne sakriva samo njene alate. Samo za čitanje zadržava alate koje aplikacija označi kao samo za čitanje.
+	No installed Craft app with an MCP CLI was found.	Nije pronađena instalirana Craft aplikacija s MCP CLI.
+	Read-only	Samo za čitanje
+	Off	Isključeno
 	No limit	Bez ograničenja
 	Open {installed} without updating. {latest} stays available.	Otvori {installed} bez ažuriranja. {latest} ostaje dostupna.
 	Open {version}	Otvori {version}

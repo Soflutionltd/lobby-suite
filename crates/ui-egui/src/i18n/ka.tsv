@@ -476,6 +476,10 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Restarting {client}…	{client} გადაიტვირთება…
 	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	Craft კარიბჭე (craft-ai-mcp) გამშვების გვერდით არ არის დაინსტალირებული.
 	Let AI agents use Craft apps	AI აგენტებს Craft აპების გამოყენების ნება
+	AI apps that use MCP, such as Claude, Cursor or LM Studio, connect once through Lobby Suite. Allow each Craft app below; turn one off to hide its tools without touching the others. Read-only keeps tools the app marks as read-only.	MCP-ის გამოყენებით AI აპები, როგორიცაა Claude, Cursor ან LM Studio, ერთხელ უკავშირდება Lobby Suite-ის მეშვეობით. ქვემოთ დაუშვით თითოეული Craft აპი; ერთის გამორთვა მხოლოდ მის ხელსაწყოებს მალავს. მხოლოდ კითხვა ტოვებს ხელსაწყოებს, რომლებსაც აპი მხოლოდ კითხვად მონიშნავს.
+	No installed Craft app with an MCP CLI was found.	MCP CLI-ის მქონე დაყენებული Craft აპი ვერ მოიძებნა.
+	Read-only	მხოლოდ კითხვა
+	Off	გამორთული
 	Apps agents can reach: {count}	აგენტებისთვის ხელმისაწვდომი აპები: {count}
 	Added	დამატებულია
 	Remove	წაშლა

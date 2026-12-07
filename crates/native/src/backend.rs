@@ -3481,7 +3481,7 @@ impl Backend for NativeBackend {
                 Command::UpdateLauncher
                 | Command::CreateDesktopShortcut { .. }
                 | Command::McpState
-                | Command::McpSetAgents { .. }
+                | Command::McpSetApp { .. } | Command::McpSetAppAccess { .. }
                 | Command::McpSetClient { .. }
                 | Command::McpRestartClient { .. }
                 | Command::ListVersions { .. } => return,
@@ -3697,7 +3697,7 @@ impl Backend for NativeBackend {
                     self.check(self.shared.channel == artcraft_launcher_core::nightly::InstallChannel::Stable);
                 }
             }
-            cmd @ (Command::McpState | Command::McpSetAgents { .. } | Command::McpSetClient { .. } | Command::McpRestartClient { .. }) => {
+            cmd @ (Command::McpState | Command::McpSetApp { .. } | Command::McpSetAppAccess { .. } | Command::McpSetClient { .. } | Command::McpRestartClient { .. }) => {
                 // Detection can run package-manager queries for seconds (flatpak on Linux):
                 // never on the UI thread that sends commands.
                 let shared = self.shared.clone();
@@ -3763,7 +3763,8 @@ fn run_mcp(shared: &Shared, cmd: Command) {
     let _guard = MCP_WORK.lock().unwrap_or_else(PoisonError::into_inner);
     let apps = detected_apps(shared);
     let result = match cmd {
-        Command::McpSetAgents { enabled } => crate::agents::set_enabled(enabled, &apps),
+        Command::McpSetApp { id, enabled } => crate::agents::set_app(&id, enabled, &apps),
+        Command::McpSetAppAccess { id, access } => crate::agents::set_app_access(&id, access, &apps),
         Command::McpSetClient { client, added } => crate::agents::set_client(client, added),
         Command::McpRestartClient { client } => crate::agents::restart_client(client),
         _ => Ok(()),

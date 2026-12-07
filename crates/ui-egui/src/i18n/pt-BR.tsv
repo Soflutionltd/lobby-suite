@@ -465,6 +465,10 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Restarting {client}…	Reiniciando {client}…
 	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	O gateway Craft (craft-ai-mcp) não está instalado ao lado do inicializador.
 	Let AI agents use Craft apps	Permitir que agentes de IA usem os apps Craft
+	AI apps that use MCP, such as Claude, Cursor or LM Studio, connect once through Lobby Suite. Allow each Craft app below; turn one off to hide its tools without touching the others. Read-only keeps tools the app marks as read-only.	Apps de IA que usam MCP, como Claude, Cursor ou LM Studio, conectam-se uma vez pelo Lobby Suite. Autorize cada app Craft abaixo; desligar um oculta só as ferramentas dele. Somente leitura mantém as ferramentas que o app marca como somente leitura.
+	No installed Craft app with an MCP CLI was found.	Nenhum app Craft instalado com CLI MCP foi encontrado.
+	Read-only	Somente leitura
+	Off	Desligado
 	Apps agents can reach: {count}	Apps que os agentes alcançam: {count}
 	Added	Adicionado
 	Remove	Remover
