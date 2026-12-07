@@ -33,13 +33,12 @@ pub struct Tray {
 }
 
 fn load_icon() -> Result<tray_icon::Icon, String> {
-    // The ArtCraft "A" mark (an ArtCraft trademark, not MIT/Apache: docs/brand/LICENSE-brand.txt).
-    // macOS tints the black mark to the menu bar's colours as a template image; elsewhere the
-    // blue mark is shown as supplied.
+    // The Lobby Suite "L" monogram. macOS tints the black template mark to match light and dark
+    // menu bars; Windows, Linux and FreeBSD show the full-colour obsidian squircle.
     let bytes: &[u8] = if cfg!(target_os = "macos") {
-        include_bytes!("../../../docs/brand/artcraft-mark-black-44.png")
+        include_bytes!("../../../docs/brand/lobby-suite-mark-template-44.png")
     } else {
-        include_bytes!("../../../docs/brand/artcraft-mark-64.png")
+        include_bytes!("../../../docs/brand/lobby-suite-mark-64.png")
     };
     let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).map_err(|e| e.to_string())?.into_rgba8();
     let (w, h) = img.dimensions();

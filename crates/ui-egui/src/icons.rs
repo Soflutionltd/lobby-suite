@@ -87,7 +87,12 @@ pub fn bell() -> ImageSource<'static> {
     egui::include_image!("../../../assets/ui-icons/bell.svg")
 }
 
-/// The ArtCraft "A" mark in blue, as supplied: the launcher's app icon and getartcraft.com's favicon.
+/// The Lobby Suite "L" monogram, used in Settings and launcher update dialogs.
+pub fn lobby_suite_mark() -> ImageSource<'static> {
+    egui::include_image!("../../../docs/brand/lobby-suite-mark.svg")
+}
+
+/// The ArtCraft "A" mark in blue, as supplied: retained for upstream attribution compatibility.
 pub fn artcraft_mark() -> ImageSource<'static> {
     egui::include_image!("../../../docs/brand/artcraft-mark.svg")
 }

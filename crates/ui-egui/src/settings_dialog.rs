@@ -53,7 +53,7 @@ impl LauncherUi {
         ui.set_width(size.x);
         ui.set_max_height(size.y);
         let hero_h =
-            sheet::hero(ui, Some(crate::icons::artcraft_mark()), tl!("Settings"), &format!("Lobby Suite {}", env!("CARGO_PKG_VERSION")), |_| {});
+            sheet::hero(ui, Some(crate::icons::lobby_suite_mark()), tl!("Settings"), &format!("Lobby Suite {}", env!("CARGO_PKG_VERSION")), |_| {});
 
         let quit_width = widgets::button_width(ui, tl!("Quit Lobby Suite"), 0.0);
         let done_width = widgets::button_width(ui, tl!("Done"), 90.0);
