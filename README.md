@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="GitHub downloads for Soflutionltd/craft-launcher" src="https://img.shields.io/github/downloads/Soflutionltd/craft-launcher/total?style=flat-square&label=downloads">
+  <img alt="GitHub downloads for Soflutionltd/lobby-suite" src="https://img.shields.io/github/downloads/Soflutionltd/lobby-suite/total?style=flat-square&label=downloads">
   <img alt="Version 0.20.8" src="https://img.shields.io/badge/version-0.20.8-101014?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
 </p>
@@ -38,9 +38,9 @@
 This release publishes one macOS disk image. It is a universal build: the same file runs on Apple silicon and on Intel. There is no separate Intel installer and no separate Apple silicon installer.
 
 <p align="center">
-  <a href="https://github.com/Soflutionltd/craft-launcher/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><img alt="Install Lobby Suite 0.20.8 for Mac Apple Silicon" src="https://img.shields.io/badge/Mac_Apple_Silicon-Install_0.20.8-101014?style=for-the-badge"></a>
+  <a href="https://github.com/Soflutionltd/lobby-suite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><img alt="Install Lobby Suite 0.20.8 for Mac Apple Silicon" src="https://img.shields.io/badge/Mac_Apple_Silicon-Install_0.20.8-101014?style=for-the-badge"></a>
   &nbsp;
-  <a href="https://github.com/Soflutionltd/craft-launcher/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><img alt="Install Lobby Suite 0.20.8 for Mac Intel" src="https://img.shields.io/badge/Mac_Intel-Install_0.20.8-101014?style=for-the-badge"></a>
+  <a href="https://github.com/Soflutionltd/lobby-suite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><img alt="Install Lobby Suite 0.20.8 for Mac Intel" src="https://img.shields.io/badge/Mac_Intel-Install_0.20.8-101014?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -53,16 +53,16 @@ Windows is not published yet. Linux is not published yet. Those two marks are no
 
 | Platform | This release |
 |---|---|
-| Mac, Apple silicon | [artcraft-launcher-0.20.8-macos-universal.dmg](https://github.com/Soflutionltd/craft-launcher/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg), version 0.20.8 |
+| Mac, Apple silicon | [artcraft-launcher-0.20.8-macos-universal.dmg](https://github.com/Soflutionltd/lobby-suite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg), version 0.20.8 |
 | Mac, Intel | The same universal disk image, version 0.20.8 |
 | Windows | Not published yet |
 | Linux | Not published yet |
 
 The file is signed with Developer ID Application: Soflution ltd, team `TB8CC687M3`, then notarized and stapled. On the disk, the app is still named `ArtCraft Launcher.app`, so an existing install keeps its path. The name in the menu, the window and `CFBundleDisplayName` is Lobby Suite.
 
-Open the disk image and drag the app to Applications, or use the copy already installed from this build. `SHA256SUMS.txt` on the [release](https://github.com/Soflutionltd/craft-launcher/releases/tag/v0.20.8) is the checksum list for the files that are actually attached.
+Open the disk image and drag the app to Applications, or use the copy already installed from this build. `SHA256SUMS.txt` on the [release](https://github.com/Soflutionltd/lobby-suite/releases/tag/v0.20.8) is the checksum list for the files that are actually attached.
 
-Lobby Suite keeps itself current from `Soflutionltd/craft-launcher`. It looks for `artcraft-launcher-<version>-macos-universal.dmg` and only replaces itself with a build signed by team `TB8CC687M3`.
+Lobby Suite keeps itself current from `Soflutionltd/lobby-suite`. It looks for `artcraft-launcher-<version>-macos-universal.dmg` and only replaces itself with a build signed by team `TB8CC687M3`.
 
 ## The suite, as the hub shows it
 
@@ -129,8 +129,8 @@ Every download is checked against the published SHA-256 before it is installed. 
 You need a recent stable Rust. This tree is the Soflution line. `main` on this repository is kept in step with the upstream project and is not the branch that carries this presentation.
 
 ```sh
-git clone https://github.com/Soflutionltd/craft-launcher
-cd craft-launcher
+git clone https://github.com/Soflutionltd/lobby-suite
+cd lobby-suite
 git switch soflution/menu-bar-stays
 cargo run --release -p artcraft-launcher
 ```
