@@ -190,7 +190,7 @@ pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";
 /// machinery (asset names `artcraft-launcher-<ver>-…`, bundle id `ai.storyteller.artcraft-launcher`,
 /// `ArtCraft Launcher.app`). Not part of [`SUITE`].
 pub const LAUNCHER: CraftApp = CraftApp {
-    repo: "Soflutionltd/lobby-suite",
+    repo: "Soflutionltd/lobbysuite",
     publisher: "Soflution",
     // A storytold build is signed by another team. This copy only replaces itself with one
     // signed by Soflution.
@@ -205,7 +205,7 @@ pub const LAUNCHER: CraftApp = CraftApp {
 };
 
 /// The launcher's own repo, checked so it can say when a newer launcher is out.
-pub const LAUNCHER_REPO: &str = "Soflutionltd/lobby-suite";
+pub const LAUNCHER_REPO: &str = "Soflutionltd/lobbysuite";
 /// The launcher's own asset stem.
 pub const LAUNCHER_ID: &str = "artcraft-launcher";
 
