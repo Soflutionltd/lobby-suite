@@ -268,10 +268,6 @@ enum WindowButton {
 /// layer above the dialog's backdrop, as a system title bar is: the first click on Close closes
 /// the window, not the dialog (#853). The details drawer and the lightbox still cover them, since
 /// their own controls and the apps' menus can sit in that corner.
-pub(crate) fn window_buttons_width() -> f32 {
-    3.0 * CAPTION_W + 1.0
-}
-
 pub fn window_buttons(ui: &mut Ui, height: f32) {
     let ctx = ui.ctx().clone();
     let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
@@ -938,10 +934,16 @@ pub fn more_menu<R>(ui: &mut Ui, app_name: &str, add_contents: impl FnOnce(&mut 
 /// ArtCraft's social accounts as a row of small monochrome icons (faint, brighter on hover).
 /// In a right-to-left layout they still read left to right.
 pub fn social_icons(ui: &mut Ui, size: f32) {
-    let links: Vec<IconLink> = artcraft_launcher_core::catalog::SOCIAL
-        .iter()
-        .map(|(name, url)| IconLink { name, label: (*name).to_string(), tip: crate::i18n::fmt(tl!("ArtCraft on {name}"), &[("name", name)]), url })
-        .collect();
+    let links = [
+        IconLink { name: "Website", label: tl!("Website").to_string(), tip: "soflution.com".to_string(), url: "https://soflution.com" },
+        IconLink {
+            name: "GitHub",
+            label: tl!("GitHub").to_string(),
+            tip: "github.com/Soflutionltd".to_string(),
+            url: "https://github.com/Soflutionltd",
+        },
+        IconLink { name: "X", label: "X".to_string(), tip: "@Soflutionltd".to_string(), url: "https://x.com/Soflutionltd" },
+    ];
     icon_links(ui, size, &links);
 }
 
@@ -999,19 +1001,14 @@ pub fn wordmark(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, size: f32) 
 }
 
 /// [`wordmark`], with "Craft" in the app's colour or, when `in_colour` is false, in grey.
-pub fn wordmark_in(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, size: f32, in_colour: bool) -> Response {
+pub fn wordmark_in(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, size: f32, _in_colour: bool) -> Response {
     let t = Tokens::get(ui.ctx());
-    let (prefix, craft) = app.name.strip_suffix("Craft").map_or((app.name, ""), |p| (p, "Craft"));
-    let mut job = egui::text::LayoutJob::default();
-    let format = |color| egui::TextFormat {
-        font_id: egui::FontId::new(size, theme::display()),
-        color,
-        extra_letter_spacing: -0.03 * size,
-        ..Default::default()
-    };
-    job.append(prefix, 0.0, format(t.ink_strong));
-    job.append(craft, 0.0, format(if in_colour { t.app_ink(app) } else { t.muted }));
-    ui.add(egui::Label::new(job).selectable(false))
+    ui.add(
+        egui::Label::new(
+            RichText::new(app.name).font(egui::FontId::new(size, theme::display())).color(t.ink_strong).extra_letter_spacing(-0.022 * size),
+        )
+        .selectable(false),
+    )
 }
 
 /// A heading in the display face, tracked in like the site's (`tracking-[-0.02em]`).

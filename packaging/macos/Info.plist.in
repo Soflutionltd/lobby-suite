@@ -9,9 +9,9 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>ArtCraft Launcher</string>
+  <string>Lobby Suite</string>
   <key>CFBundleName</key>
-  <string>ArtCraft Launcher</string>
+  <string>Lobby Suite</string>
   <key>CFBundleExecutable</key>
   <string>ArtCraft Launcher</string>
   <key>CFBundleIdentifier</key>

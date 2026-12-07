@@ -197,8 +197,8 @@ pub const LAUNCHER: CraftApp = CraftApp {
     mac_team: Some("TB8CC687M3"),
     ..app(
         "artcraft-launcher",
-        "ArtCraft Launcher",
-        "Installs and updates the Craft App Suite",
+        "Lobby Suite",
+        "Installs and updates Lobby Suite",
         [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
         "storytold/craft-launcher",
     )

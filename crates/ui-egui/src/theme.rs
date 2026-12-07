@@ -1,6 +1,5 @@
-//! Colours, type and shapes, matching getartcraft.com: hard edges, hairline rules, Archivo
-//! display type, Inter body text and Geist Mono labels. Widgets read [`Tokens::get`]; nothing
-//! hard-codes a colour.
+//! Colours, type and shapes. Type is the platform face (San Francisco on macOS), with weight
+//! and size doing the hierarchy. Widgets read [`Tokens::get`]; nothing hard-codes a colour.
 
 use std::sync::Arc;
 
@@ -266,38 +265,43 @@ pub const DIALOG_TITLE: f32 = 22.0;
 pub const ICON_LINK_PAD: f32 = 6.0;
 pub const ICON_LINK_GAP: f32 = 2.0;
 
-/// Inter 500.
+/// The text face at medium weight.
 pub fn medium() -> FontFamily {
     FontFamily::Name("medium".into())
 }
 
-/// Inter 600.
+/// The text face at semibold, for controls and names.
 pub fn semibold() -> FontFamily {
     FontFamily::Name("semibold".into())
 }
 
-/// Inter 700, for emphasis inside body prose.
+/// The text face at bold, for emphasis inside body prose.
 pub fn bold() -> FontFamily {
     FontFamily::Name("bold".into())
 }
 
-/// Archivo 620 at 118 % width: the site's `.font-display` headings and app wordmarks.
+/// The same face, heavier and optically larger, for titles.
 pub fn display() -> FontFamily {
     FontFamily::Name("display".into())
 }
 
-/// Geist Mono 500: labels and badges.
+/// The monospace face at medium weight: labels and badges.
 pub fn mono() -> FontFamily {
     FontFamily::Name("mono".into())
 }
 
-/// Geist Mono 700: buttons and app number tabs.
+/// The monospace face at bold: buttons and app number tabs.
 pub fn mono_bold() -> FontFamily {
     FontFamily::Name("mono-bold".into())
 }
 
-/// A font registered under `name`: its file, its variation coordinates and its family.
-type Face<'a> = (&'a str, &'static [u8], &'a [([u8; 4], f32)], FontFamily);
+/// The system font at `path` when it is a real file, otherwise the bundled face.
+fn system_font(path: &str, bundled: &'static [u8]) -> Vec<u8> {
+    match std::fs::read(path) {
+        Ok(bytes) if bytes.len() > 1000 => bytes,
+        _ => bundled.to_vec(),
+    }
+}
 
 /// Registers the site's three variable fonts, each at the weights (and width) it uses there.
 /// `cjk`: the CJK language to draw, whose system font is added behind everything else, or `None`
@@ -313,34 +317,36 @@ pub fn install_fonts(ctx: &egui::Context, cjk: Option<Lang>) {
 
 /// The font stack both the native and the web app use.
 ///
-/// It starts from egui's `default_fonts` and enables `monochrome_emoji_fonts` at the workspace
-/// level, so arbitrary release-note, feed and alert text keeps the monochrome emoji coverage 0.36
-/// provided on every target, web included. The fixed gear and refresh controls stay painter-drawn
-/// [`crate::widgets::Glyph`]s rather than font glyphs. The one optional extra is a system CJK face,
-/// added only when the desktop selected a CJK language; neither a CJK face nor a system-font
-/// provider is bundled.
+/// On macOS the stack is San Francisco, read from the system at launch and never bundled.
+/// Everywhere else, and if that file is missing, the bundled faces stand in so the app still
+/// draws. It starts from egui's `default_fonts` and enables `monochrome_emoji_fonts` at the
+/// workspace level, so arbitrary release-note, feed and alert text keeps the monochrome emoji
+/// coverage 0.36 provided on every target, web included. The fixed gear and refresh controls stay
+/// painter-drawn [`crate::widgets::Glyph`]s rather than font glyphs. The one optional extra is a
+/// system CJK face, added only when the desktop selected a CJK language.
 fn font_definitions(cjk: Option<Lang>) -> FontDefinitions {
     const INTER: &[u8] = include_bytes!("../../../assets/fonts/Inter-Variable.ttf");
-    const ARCHIVO: &[u8] = include_bytes!("../../../assets/fonts/Archivo-Variable.ttf");
     const GEIST_MONO: &[u8] = include_bytes!("../../../assets/fonts/GeistMono-Variable.ttf");
+    let sans = system_font("/System/Library/Fonts/SFNS.ttf", INTER);
+    let mono_face = system_font("/System/Library/Fonts/SFNSMono.ttf", GEIST_MONO);
     let mut fonts = FontDefinitions::default();
     // egui's own Latin faces and the small monochrome icon face stay behind ours.
     let fallback: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    let faces: [Face<'_>; 8] = [
-        ("Inter", INTER, &[(*b"wght", 400.0), (*b"opsz", 14.0)], FontFamily::Proportional),
-        ("Inter-Medium", INTER, &[(*b"wght", 500.0), (*b"opsz", 14.0)], medium()),
-        ("Inter-SemiBold", INTER, &[(*b"wght", 600.0), (*b"opsz", 14.0)], semibold()),
-        ("Inter-Bold", INTER, &[(*b"wght", 700.0), (*b"opsz", 14.0)], bold()),
-        ("Archivo-Display", ARCHIVO, &[(*b"wght", 620.0), (*b"wdth", 118.0)], display()),
-        ("GeistMono", GEIST_MONO, &[(*b"wght", 400.0)], FontFamily::Monospace),
-        ("GeistMono-Medium", GEIST_MONO, &[(*b"wght", 500.0)], mono()),
-        ("GeistMono-Bold", GEIST_MONO, &[(*b"wght", 700.0)], mono_bold()),
+    let faces: [(&str, &[u8], &[([u8; 4], f32)], FontFamily); 8] = [
+        ("Lobby Sans", &sans, &[(*b"wght", 400.0), (*b"opsz", 17.0)], FontFamily::Proportional),
+        ("Lobby Sans Medium", &sans, &[(*b"wght", 510.0), (*b"opsz", 17.0)], medium()),
+        ("Lobby Sans Semibold", &sans, &[(*b"wght", 590.0), (*b"opsz", 17.0)], semibold()),
+        ("Lobby Sans Bold", &sans, &[(*b"wght", 700.0), (*b"opsz", 17.0)], bold()),
+        ("Lobby Display", &sans, &[(*b"wght", 650.0), (*b"opsz", 28.0)], display()),
+        ("Lobby Mono", &mono_face, &[(*b"wght", 400.0)], FontFamily::Monospace),
+        ("Lobby Mono Medium", &mono_face, &[(*b"wght", 500.0)], mono()),
+        ("Lobby Mono Bold", &mono_face, &[(*b"wght", 700.0)], mono_bold()),
     ];
     for (name, bytes, coords, family) in faces {
-        // No subpixel binning: these fonts carry no hinting instructions, so a glyph drawn at a
-        // fractional x smears each stem across two pixels, leaving small text blurry at 100 %.
+        // No subpixel binning: a glyph drawn at a fractional x smears each stem across two
+        // pixels, leaving small text blurry at 100 %.
         let tweak = FontTweak { coords: VariationCoords::new(coords.iter().copied()), subpixel_binning: Some(false), ..Default::default() };
-        fonts.font_data.insert(name.to_owned(), Arc::new(FontData::from_static(bytes).tweak(tweak)));
+        fonts.font_data.insert(name.to_owned(), Arc::new(FontData::from_owned(bytes.to_vec()).tweak(tweak)));
         let mut stack = vec![name.to_owned()];
         stack.extend(fallback.iter().cloned());
         fonts.families.insert(family, stack);

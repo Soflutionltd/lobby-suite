@@ -74,11 +74,12 @@ impl CheckEvery {
         }
     }
 
-    /// How often to look. Checks ask ArtCraft's release feed (one cheap request; GitHub only as a
-    /// fallback), so automatic checks run every twelve minutes to reduce GitHub API traffic.
+    /// How often to look. Checks ask the release feed (one cheap request; GitHub only as a
+    /// fallback). Automatic checks poll that feed every 30 seconds. GitHub stays on its own
+    /// hourly pace, so a live check is not a sweep of every app.
     pub fn seconds(self) -> Option<i64> {
         match self {
-            Self::Hour | Self::FourHours | Self::Day => Some(12 * 60),
+            Self::Hour | Self::FourHours | Self::Day => Some(30),
             Self::Never => None,
         }
     }
