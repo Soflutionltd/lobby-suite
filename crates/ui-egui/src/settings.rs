@@ -327,7 +327,7 @@ impl Default for Settings {
             show_on_current_desktop: true,
             hide_from_dock_when_hidden: false,
             check_every: CheckEvery::Hour,
-            auto_update: false,
+            auto_update: true,
             batch_updates: false,
             notify: true,
             prereleases: false,

@@ -189,16 +189,23 @@ pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";
 /// ArtCraft Launcher itself, described like a Craft App so it can update itself with the same
 /// machinery (asset names `artcraft-launcher-<ver>-…`, bundle id `ai.storyteller.artcraft-launcher`,
 /// `ArtCraft Launcher.app`). Not part of [`SUITE`].
-pub const LAUNCHER: CraftApp = app(
-    "artcraft-launcher",
-    "ArtCraft Launcher",
-    "Installs and updates the Craft App Suite",
-    [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
-    "storytold/craft-launcher",
-);
+pub const LAUNCHER: CraftApp = CraftApp {
+    repo: "Soflutionltd/craft-launcher",
+    publisher: "Soflution",
+    // A storytold build is signed by another team. This copy only replaces itself with one
+    // signed by Soflution.
+    mac_team: Some("TB8CC687M3"),
+    ..app(
+        "artcraft-launcher",
+        "ArtCraft Launcher",
+        "Installs and updates the Craft App Suite",
+        [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
+        "storytold/craft-launcher",
+    )
+};
 
 /// The launcher's own repo, checked so it can say when a newer launcher is out.
-pub const LAUNCHER_REPO: &str = "storytold/craft-launcher";
+pub const LAUNCHER_REPO: &str = "Soflutionltd/craft-launcher";
 /// The launcher's own asset stem.
 pub const LAUNCHER_ID: &str = "artcraft-launcher";
 
@@ -271,6 +278,20 @@ mod tests {
             assert!(app.kind == AppKind::Official && app.repo == repository, "{id} is not the official {repository} app");
             assert!(app.has_separate_nightly_channel(), "{id} is in the registry but not the separate Nightly channel");
         }
+    }
+
+    #[test]
+    fn courly_is_published_by_soflution() {
+        let courly = CraftApp::by_id("courly").unwrap();
+        assert_eq!(courly.kind, AppKind::Community);
+        assert_eq!(courly.repo, "Soflutionltd/courly");
+        assert_eq!(courly.bundle_id(), "com.soflution.mail");
+        assert_eq!(courly.mac_team, Some("TB8CC687M3"));
+        assert_eq!(courly.publisher, "Soflution");
+        assert!(courly.installs(crate::PackageKind::Dmg));
+        assert!(!courly.has_separate_nightly_channel());
+        assert_eq!(LAUNCHER.repo, LAUNCHER_REPO);
+        assert_eq!(LAUNCHER.mac_team, Some("TB8CC687M3"));
     }
 
     #[test]

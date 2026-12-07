@@ -216,6 +216,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
+    println!("cargo:rerun-if-changed=assets/courly-128.png");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
     // The override directory's catalog, signature and icons can change under an unchanged value.
@@ -243,10 +244,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     // Installer artwork uses the same verified catalog order, with no hard-coded app list.
     let installer_apps = manifest.apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
     fs::write(out.join("installer-apps.txt"), installer_apps)?;
-    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len());
+    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len() + 1);
+    // Courly is ours. It is not in the signed ArtCraft catalog, so it is compiled in beside it.
+    writeln!(
+        apps,
+        "CraftApp {{ id: \"courly\", name: \"Courly\", tagline: \"Mail and calendar\", color: [12, 127, 125], ink_light: [12, 127, 125], ink_dark: [22, 179, 176], repo: \"Soflutionltd/courly\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.mail\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/courly\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
+    )?;
+    fs::write(out_icons.join("courly.png"), include_bytes!("assets/courly-128.png"))?;
     let count = manifest.apps.iter().filter(|a| a.details.is_some()).count();
     let mut details = format!("pub const DETAILS: [AppDetails; {count}] = [\n");
     let mut icons = String::from("fn bundled_app_icon_png(id: &str) -> Option<&'static [u8]> {\n    Some(match id {\n");
+    writeln!(icons, "        \"courly\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/courly.png\")),")?;
 
     for app in &manifest.apps {
         let kind = match app.kind.as_str() {

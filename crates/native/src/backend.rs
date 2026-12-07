@@ -3117,6 +3117,10 @@ fn limit_notice(source_used: Source, limited_until: Option<i64>) -> Option<i64> 
 
 /// The repo to ask GitHub about, following the feed's repo renames.
 fn feed_repo(feed: Option<&Feed>, app: &CraftApp) -> String {
+    // The hub updates from Soflution. The ArtCraft feed must not point that download at storytold.
+    if app.id == LAUNCHER_ID {
+        return app.repo.to_string();
+    }
     feed.map_or_else(|| app.repo.to_string(), |f| f.repo_for(app))
 }
 
