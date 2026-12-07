@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Lobby Suite">
+  <title>Lobby Suite</title>
+  <rect width="256" height="256" rx="58" fill="#f2f1ee"/>
+  <path fill="#101014" d="M58 44H94V164Q94 172 102 172H198V212H58Z"/>
+</svg>
