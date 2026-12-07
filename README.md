@@ -9,7 +9,7 @@
   <a href="https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.8"><img alt="Version 0.20.8" src="https://img.shields.io/badge/release-v0.20.8-2563eb?style=flat-square&labelColor=0f172a"></a>
   <a href="https://github.com/Soflutionltd/lobbysuite/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/Soflutionltd/lobbysuite/total?style=flat-square&label=downloads&color=059669&labelColor=0f172a"></a>
   <img alt="macOS Universal" src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-1e293b?style=flat-square&labelColor=0f172a">
-  <a href="LICENSE-MIT"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-334155?style=flat-square&labelColor=0f172a"></a>
+  <a href="LICENSE-MIT"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT_OR_Apache--2.0-334155?style=flat-square&labelColor=0f172a"></a>
 </p>
 
 <p align="center">
