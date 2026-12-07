@@ -1220,14 +1220,31 @@ impl<'a> Shell<'a> {
             self.visible = false;
             #[cfg(target_os = "macos")]
             {
+                let policy = spaces::activation_policy(
+                    false,
+                    self.launcher.ui.settings.hide_from_dock_when_hidden,
+                    self.launcher.tray.is_some(),
+                    self.launcher.ui.settings.close_to_tray,
+                );
                 spaces::set_dock_visibility(
                     false,
                     self.launcher.ui.settings.hide_from_dock_when_hidden,
                     self.launcher.tray.is_some(),
                     self.launcher.ui.settings.close_to_tray,
                 );
-                hiding::hide();
-                self.app_hidden_by_launcher = true;
+                if should_hide_app_on_put_away(policy) {
+                    hiding::hide();
+                    self.app_hidden_by_launcher = hiding::is_hidden() == Some(true);
+                    if !self.app_hidden_by_launcher {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                    }
+                } else {
+                    // In Accessory mode there is no Dock icon, and AppKit does not keep an
+                    // Accessory app in `isHidden == true` (so calling `hiding::hide()` would
+                    // trip `should_restore_after_system_unhide` on the very next frame).
+                    self.app_hidden_by_launcher = false;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                }
                 self.sync_sudden_termination();
             }
             #[cfg(not(target_os = "macos"))]
@@ -1332,6 +1349,13 @@ impl eframe::App for Shell<'_> {
 }
 
 #[cfg(target_os = "macos")]
+/// Returns whether `put_away` should use `NSApplication::hide` (so clicking the Dock icon unhides
+/// the app) instead of ordering out the viewport (used in Accessory mode where there is no Dock icon).
+fn should_hide_app_on_put_away(policy: objc2_app_kit::NSApplicationActivationPolicy) -> bool {
+    policy == objc2_app_kit::NSApplicationActivationPolicy::Regular
+}
+
+#[cfg(target_os = "macos")]
 /// Returns whether macOS has externally unhidden an app this launcher hid for startup or put-away.
 fn should_restore_after_system_unhide(app_hidden_by_launcher: bool, app_hidden: Option<bool>) -> bool {
     app_hidden_by_launcher && app_hidden == Some(false)
@@ -1393,6 +1417,15 @@ mod tests {
         assert!(should_hide_app_for_hidden_start(true, false));
         assert!(!should_hide_app_for_hidden_start(true, true));
         assert!(!should_hide_app_for_hidden_start(false, false));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn put_away_uses_app_hide_only_when_dock_icon_remains() {
+        use objc2_app_kit::NSApplicationActivationPolicy;
+
+        assert!(should_hide_app_on_put_away(NSApplicationActivationPolicy::Regular));
+        assert!(!should_hide_app_on_put_away(NSApplicationActivationPolicy::Accessory));
     }
 
     #[cfg(target_os = "macos")]
