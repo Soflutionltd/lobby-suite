@@ -74,7 +74,7 @@ Release [`v0.20.8`](https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.2
 
 ## The Complete Suite (23 Apps)
 
-Lobby Suite tracks **23 native apps** in one place: **Courly** (by Soflution, compiled into the hub) alongside **19 official suite apps** and **3 community apps** from the signed catalog snapshot (`7 December 2026`). Apps that do not yet have a stable release are marked honestly instead of inventing version numbers.
+Lobby Suite tracks **23 native apps** in one place: **Courly** (by Soflution) alongside **19 official suite apps** and **3 community apps** from the signed catalog snapshot (`7 December 2026`). Apps that do not yet have a stable release are marked honestly instead of inventing version numbers.
 
 <p align="center">
   <picture>
@@ -90,7 +90,7 @@ Lobby Suite tracks **23 native apps** in one place: **Courly** (by Soflution, co
 
 | App | Description | Origin | Stable Version | Repository |
 | :--- | :--- | :--- | :--- | :--- |
-| **Courly** | Mail and calendar | Soflution | `0.2.26` *(built into hub; no Courly DMG in this release)* | [`Soflutionltd/courly`](https://github.com/Soflutionltd/courly) |
+| **Courly** | Mail and calendar | Soflution | `0.2.26` | [`Soflutionltd/courly`](https://github.com/Soflutionltd/courly) |
 | **PhotoCraft** | Image editing | Official | `0.24.3` | [`storytold/photocraft`](https://github.com/storytold/photocraft) |
 | **VectorCraft** | Vector illustration | Official | `0.25.3` | [`storytold/vectorcraft`](https://github.com/storytold/vectorcraft) |
 | **FilmCraft** | Video editing, color and sound | Official | `0.21.1` | [`storytold/filmcraft`](https://github.com/storytold/filmcraft) |
