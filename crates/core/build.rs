@@ -11,6 +11,9 @@ use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
+#[path = "src/lobby_brand.rs"]
+mod lobby_brand;
+
 const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
 const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
 const PUBLIC_KEY_PEM: &str = include_str!("assets/launcher-catalog-public-key.pem");
@@ -217,6 +220,8 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
     println!("cargo:rerun-if-changed=assets/courly-128.png");
+    println!("cargo:rerun-if-changed=assets/app-icons");
+    println!("cargo:rerun-if-changed=src/lobby_brand.rs");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
     // The override directory's catalog, signature and icons can change under an unchanged value.
@@ -241,37 +246,63 @@ fn main() -> Result<(), Box<dyn Error>> {
     let out_icons = out.join("app-icons");
     fs::create_dir_all(&out_icons)?;
 
+    let kept_apps: Vec<&App> = manifest.apps.iter().filter(|app| !lobby_brand::is_excluded(&app.id)).collect();
+
     // Installer artwork uses the same verified catalog order, with no hard-coded app list.
-    let installer_apps = manifest.apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
+    let installer_apps = kept_apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
     fs::write(out.join("installer-apps.txt"), installer_apps)?;
-    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len() + 1);
-    // Courly is ours. It is not in the signed ArtCraft catalog, so it is compiled in beside it.
+    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", kept_apps.len() + 2);
+    // Courly and Glintmotion are Soflution apps compiled alongside the suite.
     writeln!(
         apps,
-        "CraftApp {{ id: \"courly\", name: \"Courly\", tagline: \"Mail and calendar\", color: [12, 127, 125], ink_light: [12, 127, 125], ink_dark: [22, 179, 176], repo: \"Soflutionltd/courly\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.mail\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/courly\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
+        "CraftApp {{ id: \"courly\", name: \"Courly\", display_name: \"Courly\", tagline: \"Mail and calendar\", color: [12, 127, 125], ink_light: [12, 127, 125], ink_dark: [22, 179, 176], repo: \"Soflutionltd/courly\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.mail\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/courly\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
+    )?;
+    writeln!(
+        apps,
+        "CraftApp {{ id: \"glintmotion\", name: \"Glintmotion\", display_name: \"Glintmotion\", tagline: \"Motion design studio\", color: [37, 150, 255], ink_light: [24, 118, 210], ink_dark: [96, 184, 255], repo: \"Soflutionltd/glintmotion\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.glintmotion\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/glintmotion\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
     )?;
     fs::write(out_icons.join("courly.png"), include_bytes!("assets/courly-128.png"))?;
-    let count = manifest.apps.iter().filter(|a| a.details.is_some()).count();
+    fs::write(out_icons.join("glintmotion.png"), include_bytes!("assets/app-icons/glintmotion.png"))?;
+    let count = kept_apps.iter().filter(|a| a.details.is_some()).count() + 2;
     let mut details = format!("pub const DETAILS: [AppDetails; {count}] = [\n");
+    writeln!(
+        details,
+        "AppDetails {{ id: \"courly\", headline: \"Fast desktop email and calendar built for heavy mailboxes\", about: \"Courly is Soflution's native desktop mail and calendar client written in Rust.\\n\\nConnect Exchange, Microsoft 365, Gmail, JMAP and IMAP accounts with instant local full-text search, deduplicated attachment storage and integrated calendar scheduling.\", platforms: \"macOS, Windows, Linux\", features: &[feature(\"Multi-provider sync\", \"Native Exchange, Microsoft 365, Gmail, JMAP and IMAP with unified inbox.\"), feature(\"Instant local search\", \"Search years of messages and attachments locally with zero lag.\"), feature(\"Built-in calendar\", \"Manage events, invitations and schedules right beside your mail.\")], shots: &[] }},"
+    )?;
+    writeln!(
+        details,
+        "AppDetails {{ id: \"glintmotion\", headline: \"Motion design in HTML with a fast local export engine\", about: \"Glintmotion is Soflution's motion design studio for creating animated videos, product demos and graphics with code and AI.\\n\\nPreview smoothly in real time and render crisp local exports without cloud queues or render limits.\", platforms: \"macOS\", features: &[feature(\"HTML & CSS motion\", \"Animate compositions with precision keyframes, typography and shaders.\"), feature(\"Fast local rendering\", \"Export production-ready videos directly on your machine with bundled FFmpeg.\"), feature(\"AI-ready workflow\", \"Generate, iterate and refine scenes collaboratively with built-in tooling.\")], shots: &[] }},"
+    )?;
     let mut icons = String::from("fn bundled_app_icon_png(id: &str) -> Option<&'static [u8]> {\n    Some(match id {\n");
     writeln!(icons, "        \"courly\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/courly.png\")),")?;
+    writeln!(icons, "        \"glintmotion\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/glintmotion.png\")),")?;
 
-    for app in &manifest.apps {
+    let local_icons_dir = Path::new("assets/app-icons");
+    for app in kept_apps {
         let kind = match app.kind.as_str() {
             "official" => "Official",
             "community" => "Community",
             _ => return Err(format!("unknown app kind for {}", app.id).into()),
         };
-        let icon_bytes = load_verified_icon(&agent, &cache, app)?;
         let icon_file = format!("{}.png", app.id);
+        let local_icon = local_icons_dir.join(&icon_file);
+        let icon_bytes = if local_icon.is_file() {
+            println!("cargo:rerun-if-changed={}", local_icon.display());
+            fs::read(&local_icon)?
+        } else {
+            load_verified_icon(&agent, &cache, app)?
+        };
         fs::write(out_icons.join(&icon_file), &icon_bytes)?;
         writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/{icon_file}\")),", app.id)?;
 
+        let display_name = lobby_brand::display_name(&app.id, &app.name);
+
         writeln!(
             apps,
-            "CraftApp {{ id: {:?}, name: {:?}, tagline: {:?}, color: {:?}, ink_light: {:?}, ink_dark: {:?}, repo: {:?}, former_repo: {}, former_ids: {}, former_names: {}, kind: AppKind::{kind}, publisher: {:?}, msi_publisher: {}, bundle: {}, former_bundles: {}, site: {}, mac_team: {}, mac_bundle_name: {} }},",
+            "CraftApp {{ id: {:?}, name: {:?}, display_name: {:?}, tagline: {:?}, color: {:?}, ink_light: {:?}, ink_dark: {:?}, repo: {:?}, former_repo: {}, former_ids: {}, former_names: {}, kind: AppKind::{kind}, publisher: {:?}, msi_publisher: {}, bundle: {}, former_bundles: {}, site: {}, mac_team: {}, mac_bundle_name: {} }},",
             app.id,
             app.name,
+            display_name,
             app.tagline,
             app.color,
             app.ink_light,
@@ -289,17 +320,22 @@ fn main() -> Result<(), Box<dyn Error>> {
             optional(&app.mac_bundle_name)
         )?;
         if let Some(d) = &app.details {
+            let headline = lobby_brand::rebrand_copy(&d.headline);
+            let about = lobby_brand::rebrand_copy(&d.about);
             write!(
                 details,
                 "AppDetails {{ id: {:?}, headline: {:?}, about: {:?}, platforms: {:?}, features: &[",
-                app.id, d.headline, d.about, d.platforms
+                app.id, headline, about, d.platforms
             )?;
             for f in &d.features {
-                write!(details, "feature({:?}, {:?}),", f.title, f.text)?;
+                let title = lobby_brand::rebrand_copy(&f.title);
+                let text = lobby_brand::rebrand_copy(&f.text);
+                write!(details, "feature({:?}, {:?}),", title, text)?;
             }
             write!(details, "], shots: &[")?;
             for s in &d.shots {
-                write!(details, "shot({:?}, {:?}),", s.key, s.caption)?;
+                let caption = lobby_brand::rebrand_copy(&s.caption);
+                write!(details, "shot({:?}, {:?}),", s.key, caption)?;
             }
             writeln!(details, "] }},")?;
         }

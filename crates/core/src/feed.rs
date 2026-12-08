@@ -719,13 +719,14 @@ repo = "storytold/photocraft"
 
     #[test]
     fn an_app_with_a_former_repo_is_matched_under_either_name() {
-        // MailCraft moved from `UCS-Care-Group` to `UCSLabs` (#1593): a feed still naming the former
-        // repo is used, with downloads checked against that repo, and "no release" under one name
-        // sends the launcher to GitHub, where the other name is asked too.
-        let mut mailcraft = *app("mailcraft");
-        mailcraft.repo = "UCSLabs/mailcraft";
-        mailcraft.former_repo = Some("UCS-Care-Group/mailcraft");
-        let mailcraft = &mailcraft;
+        // A community app that moved repos (#1593): a feed still naming the former repo is used,
+        // with downloads checked against that repo, and "no release" under one name sends the
+        // launcher to GitHub, where the other name is asked too.
+        let mut moved = *app("solidcraft");
+        moved.id = "mailcraft";
+        moved.repo = "UCSLabs/mailcraft";
+        moved.former_repo = Some("UCS-Care-Group/mailcraft");
+        let mailcraft = &moved;
         let former = "UCS-Care-Group/mailcraft";
         let entry = |repo: &str, release: &str| {
             format!(
@@ -902,15 +903,15 @@ repo = "storytold/photocraft"
 
 [launcher]
 id = "artcraft-launcher"
-repo = "storytold/craft-launcher"
+repo = "Soflutionltd/lobbysuite"
 [launcher.releases.stable]
 tag = "v0.20.4"
 version = "0.20.4"
-html_url = "https://github.com/storytold/craft-launcher/releases/tag/v0.20.4"
+html_url = "https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.4"
 prerelease = false
 [[launcher.releases.stable.assets]]
 name = "artcraft-launcher-0.20.4-macos-universal.dmg"
-download_url = "https://github.com/storytold/craft-launcher/releases/download/v0.20.4/artcraft-launcher-0.20.4-macos-universal.dmg"
+download_url = "https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.4/artcraft-launcher-0.20.4-macos-universal.dmg"
 sha256 = "{HASH}"
 
 [[apps]]

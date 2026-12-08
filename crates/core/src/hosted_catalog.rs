@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog::{ARTCRAFT_TEAM_ID, AppKind, CraftApp, SUITE};
 use crate::details::{AppDetails, Feature, Shot};
+use crate::lobby_brand;
 
 pub const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
 pub const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
@@ -135,6 +136,9 @@ impl VerifiedCatalog {
                     continue;
                 }
             };
+            if lobby_brand::is_excluded(&record.id) {
+                continue;
+            }
             if !valid_record(&record) || !seen.insert(record.id.clone()) {
                 rejected_entries += 1;
                 continue;
@@ -177,20 +181,23 @@ impl VerifiedCatalog {
             if let Some(page) = record.details {
                 details.push(AppDetails {
                     id: intern(record.id.clone()),
-                    headline: intern(page.headline),
-                    about: intern(page.about),
+                    headline: intern(lobby_brand::rebrand_copy(&page.headline)),
+                    about: intern(lobby_brand::rebrand_copy(&page.about)),
                     platforms: intern(page.platforms),
                     features: Box::leak(
                         page.features
                             .into_iter()
-                            .map(|f| Feature { title: intern(f.title), text: intern(f.text) })
+                            .map(|f| Feature {
+                                title: intern(lobby_brand::rebrand_copy(&f.title)),
+                                text: intern(lobby_brand::rebrand_copy(&f.text)),
+                            })
                             .collect::<Vec<_>>()
                             .into_boxed_slice(),
                     ),
                     shots: Box::leak(
                         page.shots
                             .into_iter()
-                            .map(|s| Shot { key: intern(s.key), caption: intern(s.caption) })
+                            .map(|s| Shot { key: intern(s.key), caption: intern(lobby_brand::rebrand_copy(&s.caption)) })
                             .collect::<Vec<_>>()
                             .into_boxed_slice(),
                     ),
@@ -198,11 +205,13 @@ impl VerifiedCatalog {
             }
             // A pinned app keeps its compiled repos, whichever of them the website names.
             let pinned = SUITE.iter().find(|a| a.id == record.id);
+            let display_name = lobby_brand::display_name(&record.id, &record.name);
             apps.push(CraftApp {
                 repo: pinned.map_or_else(|| intern(record.repo), |a| a.repo),
                 former_repo: pinned.and_then(|a| a.former_repo),
                 id: intern(record.id),
                 name: intern(record.name),
+                display_name: intern(display_name),
                 tagline: intern(record.tagline),
                 color: record.color,
                 ink_light: record.ink_light,
@@ -379,8 +388,11 @@ mod tests {
     #[test]
     fn website_fixture_verifies_with_the_actual_pinned_public_key() {
         let catalog = VerifiedCatalog::verify(WEBSITE, SIGNATURE).unwrap();
-        assert_eq!(SUITE.len(), catalog.records.len() + 1);
+        assert_eq!(SUITE.len(), catalog.records.len() + 2);
         assert!(SUITE.iter().any(|app| app.id == "courly"));
+        assert!(SUITE.iter().any(|app| app.id == "glintmotion"));
+        assert!(!SUITE.iter().any(|app| app.id == "mailcraft"));
+        assert!(!catalog.records.iter().any(|r| r.id == "mailcraft"));
         assert_eq!(catalog.rejected_entries, 0);
         for record in &catalog.records {
             let bundled = SUITE.iter().find(|app| app.id == record.id).unwrap();
@@ -505,6 +517,7 @@ mod tests {
             shots: vec![],
         });
         let icon = crate::catalog::app_icon_png("photocraft").unwrap().to_vec();
+        record.icon_sha256 = format!("{:x}", Sha256::digest(&icon));
         let snapshot =
             VerifiedCatalog { records: vec![record], rejected_entries: 0 }.into_snapshot(HashMap::from([("examplecraft".into(), icon.clone())]));
         assert_eq!(snapshot.apps.len(), SUITE.len() + 1);

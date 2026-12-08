@@ -332,7 +332,8 @@ fn font_definitions(cjk: Option<Lang>) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     // egui's own Latin faces and the small monochrome icon face stay behind ours.
     let fallback: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    let faces: [(&str, &[u8], &[([u8; 4], f32)], FontFamily); 8] = [
+    type FontFace<'a> = (&'a str, &'a [u8], &'a [([u8; 4], f32)], FontFamily);
+    let faces: [FontFace<'_>; 8] = [
         ("Lobby Sans", &sans, &[(*b"wght", 400.0), (*b"opsz", 17.0)], FontFamily::Proportional),
         ("Lobby Sans Medium", &sans, &[(*b"wght", 510.0), (*b"opsz", 17.0)], medium()),
         ("Lobby Sans Semibold", &sans, &[(*b"wght", 590.0), (*b"opsz", 17.0)], semibold()),
@@ -472,9 +473,16 @@ mod tests {
     #[test]
     fn production_fonts_are_latin_plus_attributed_monochrome_fallbacks() {
         let fonts = font_definitions(None);
-        for expected in
-            ["Inter", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "Archivo-Display", "GeistMono", "GeistMono-Medium", "GeistMono-Bold"]
-        {
+        for expected in [
+            "Lobby Sans",
+            "Lobby Sans Medium",
+            "Lobby Sans Semibold",
+            "Lobby Sans Bold",
+            "Lobby Display",
+            "Lobby Mono",
+            "Lobby Mono Medium",
+            "Lobby Mono Bold",
+        ] {
             assert!(fonts.font_data.contains_key(expected), "missing bundled face {expected}: {:?}", fonts.font_data.keys().collect::<Vec<_>>());
         }
         for fallback in ["Ubuntu-Light", "Hack", "egui-icons", "NotoEmoji-Regular", "emoji-icon-font"] {

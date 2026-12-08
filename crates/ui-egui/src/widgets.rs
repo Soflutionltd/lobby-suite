@@ -1000,12 +1000,12 @@ pub fn wordmark(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, size: f32) 
     wordmark_in(ui, app, size, true)
 }
 
-/// [`wordmark`], with "Craft" in the app's colour or, when `in_colour` is false, in grey.
+/// [`wordmark`], displaying the Lobby Suite app name in the display face.
 pub fn wordmark_in(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, size: f32, _in_colour: bool) -> Response {
     let t = Tokens::get(ui.ctx());
     ui.add(
         egui::Label::new(
-            RichText::new(app.name).font(egui::FontId::new(size, theme::display())).color(t.ink_strong).extra_letter_spacing(-0.022 * size),
+            RichText::new(app.display_name).font(egui::FontId::new(size, theme::display())).color(t.ink_strong).extra_letter_spacing(-0.022 * size),
         )
         .selectable(false),
     )

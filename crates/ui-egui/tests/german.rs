@@ -120,7 +120,7 @@ fn harness_language(
     let mut events = events();
     events.extend(extra);
     let mut backend = Some(Fake { events, sent: sent2, manage, clock: Rc::new(Cell::new(NOW)) });
-    let settings = Settings { view, notify: false, language: language.into(), ..Settings::default() };
+    let settings = Settings { view, notify: false, auto_update: false, language: language.into(), ..Settings::default() };
     let harness = Harness::builder()
         .with_context_setup(artcraft_launcher_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1180.0, 900.0))
@@ -205,7 +205,7 @@ fn german_switches_persists_and_keeps_install_actions() {
     let (mut retry, _) = harness_language(ViewMode::Table, egui::Theme::Light, true, &restored.language, kept.into());
     retry.run_steps(6);
     let slot = retry.query_all_by_label("Installieren").next().unwrap().rect().width();
-    for app in ["PhotoCraft", "VectorCraft"] {
+    for app in ["PhotoPilot", "Vector Lobby"] {
         let menu = retry.get_by_label(&format!("Weitere Aktionen für {app}")).rect();
         let main = main_button_in_line(&retry, menu, app);
         assert!(main.right() > menu.left() - 20.0, "{app}: {main:?} isn't beside the menu {menu:?}");
@@ -220,7 +220,7 @@ fn german_switches_persists_and_keeps_install_actions() {
         for label in ["Show apps as cards", "Show apps as a table", "Settings", "Check for updates"] {
             let rect = web.get_by_label(artcraft_launcher_ui_egui::i18n::t(label)).rect();
             assert!(rect.left() >= 0.0 && rect.right() <= width, "{width}: {label} {rect:?}");
-            if let Some(text) = web.query_by_label("Craft App Suite") {
+            if let Some(text) = web.query_by_label("Suite by Soflution") {
                 assert!(!rect.intersects(text.rect()), "{width}: Craft App Suite overlaps {label} {rect:?}");
             }
         }
@@ -241,12 +241,12 @@ fn a_table_update_too_narrow_to_sit_side_by_side_stacks() {
     let keep = "0.4.1 ohne Aktualisierung öffnen. 0.5.0 bleibt verfügbar.";
     let open = h.get_by_label(keep).rect();
     let update = h.get_by_label("Auf 0.5.0 aktualisieren").rect();
-    let menu = h.get_by_label("Weitere Aktionen für PhotoCraft").rect();
+    let menu = h.get_by_label("Weitere Aktionen für PhotoPilot").rect();
     assert!(open.bottom() <= update.top() && (open.left() - update.left()).abs() < 0.5, "Open above Update: {open:?} {update:?}");
     assert!(open.right() <= menu.left() && update.right() <= menu.left(), "both clear of the menu {menu:?}: {open:?} {update:?}");
     assert!(open.top() < menu.center().y && update.bottom() > menu.center().y, "the menu sits beside the pair: {menu:?}");
-    // Up-to-date LightCraft keeps a one-line row.
-    let light = h.get_by_label("Weitere Aktionen für LightCraft").rect();
+    // Up-to-date PhotoLight Lobby keeps a one-line row.
+    let light = h.get_by_label("Weitere Aktionen für PhotoLight Lobby").rect();
     assert!(update.bottom() - open.top() > light.height() * 1.5, "PhotoCraft's row grew for two buttons");
     // The pair stays inside its own row: the next row's controls start below it.
     let next = h
@@ -297,7 +297,7 @@ fn main_buttons_fit_the_narrowest_window(language: &str) {
         h.set_size(egui::vec2(720.0, 1600.0));
         h.run_steps(8);
         let slot = h.query_all_by_label(t("Install")).next().unwrap().rect().width();
-        for app in ["PhotoCraft", "VectorCraft", "EffectCraft"] {
+        for app in ["PhotoPilot", "Vector Lobby", "Effect Lobby"] {
             let menu = h.get_by_label(&fmt(t("More actions for {name}"), &[("name", app)])).rect();
             let main = main_button_in_line(&h, menu, &format!("{language} {view:?} {app}"));
             assert!(main.width() <= slot + 0.5, "{language} {view:?} {app}: {main:?} wider than Install ({slot})");

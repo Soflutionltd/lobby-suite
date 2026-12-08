@@ -146,7 +146,7 @@ impl LauncherUi {
             .fixed_pos(panel.min)
             .constrain(false)
             .role(egui::Role::Dialog)
-            .accessible_name(format!("{}: {}", tl!("App details"), entry.app.name))
+            .accessible_name(format!("{}: {}", tl!("App details"), entry.app.display_name))
             .show(ctx, |ui| {
                 ui.set_opacity(k.clamp(0.0, 1.0));
                 let painter = ui.painter();
@@ -449,7 +449,7 @@ impl LauncherUi {
             .order(Order::Tooltip)
             .fixed_pos(full.min)
             .role(egui::Role::Dialog)
-            .accessible_name(format!("{}: {}", tl!("Enlarge picture"), CraftApp::by_id(details.id).map_or("", |app| app.name)))
+            .accessible_name(format!("{}: {}", tl!("Enlarge picture"), CraftApp::by_id(details.id).map_or("", |app| app.display_name)))
             .show(ctx, |ui| {
                 let (rect, backdrop) = ui.allocate_exact_size(full.size(), Sense::click());
                 ui.painter().rect_filled(rect, CornerRadius::ZERO, theme::backdrop());

@@ -119,7 +119,7 @@ fn harness_language(
     let sent = Rc::new(RefCell::new(Vec::new()));
     let sent2 = sent.clone();
     let mut backend = Some(Fake { events: events(), sent: sent2, manage, clock: Rc::new(Cell::new(NOW)) });
-    let settings = Settings { view, notify: false, language: language.into(), ..Settings::default() };
+    let settings = Settings { view, notify: false, auto_update: false, language: language.into(), ..Settings::default() };
     let harness = Harness::builder()
         .with_context_setup(artcraft_launcher_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1180.0, 900.0))

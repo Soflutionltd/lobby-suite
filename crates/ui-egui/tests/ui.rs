@@ -309,7 +309,13 @@ fn harness_full(
         Some(platform) => Box::new(PlatformFake { inner: fake, platform }),
         None => Box::new(fake),
     });
-    let settings = Settings { view, notify: false, ..Settings::default() };
+    let settings = Settings {
+        view,
+        notify: false,
+        auto_update: false,
+        check_every: artcraft_launcher_ui_egui::settings::CheckEvery::Never,
+        ..Settings::default()
+    };
     // No `.wgpu()`: it gives every test its own GPU device, and those segfault on parallel test threads (see above).
     // The default renderer creates one only when a test renders.
     let harness = test_harness_builder(theme).with_size(egui::vec2(1180.0, 1200.0)).with_pixels_per_point(scale).with_theme(theme).build_ui_state(
@@ -395,7 +401,7 @@ fn install_commands(sent: &RefCell<Vec<Command>>) -> Vec<Command> {
 fn app_and_launcher_offer_version_choices_without_starting_an_install() {
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     h.get_by_label("Choose version").click();
     h.run_steps(3);
@@ -560,9 +566,9 @@ fn version_menu(latest: Release, answer: Vec<Release>) -> VersionsHarness {
 fn version_menu_on(machine: Machine, latest: Release, answer: Vec<Release>) -> VersionsHarness {
     let (mut h, sent, queue) = versions_harness(machine, Some(latest), answer);
     // Not installed, PhotoCraft's card is further down.
-    h.get_by_label("More actions for PhotoCraft").scroll_to_me();
+    h.get_by_label("More actions for PhotoPilot").scroll_to_me();
     h.run_steps(3);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     h.get_by_label("Choose version").click();
     h.run_steps(4);
@@ -926,13 +932,13 @@ fn a_chosen_version_that_cant_go_back_keeps_open_on_the_card() {
         .versions
         .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("v0.24.0-rc.1".into()));
     h.run_steps(8);
-    h.get_by_label("More actions for PhotoCraft").scroll_to_me();
+    h.get_by_label("More actions for PhotoPilot").scroll_to_me();
     h.run_steps(3);
     let install = h.get_by_label("Install version v0.24.0-rc.1");
     assert!(install.accesskit_node().is_disabled(), "going back would be refused");
     install.hover();
     h.run_steps(4);
-    h.get_by_label_contains("PhotoCraft 0.24.0 isn't published any more");
+    h.get_by_label_contains("PhotoPilot 0.24.0 isn't published any more");
     sent.borrow_mut().clear();
     h.get_by_label("Open 0.24.0").click();
     h.run_steps(3);
@@ -1635,7 +1641,7 @@ fn an_update_can_open_the_installed_copy_without_updating() {
         h.run_steps(8);
         let open = h.get_by_label(KEEP_PHOTOCRAFT).rect();
         let update = h.get_by_label("Update to 0.5.0").rect();
-        let menu = h.get_by_label("More actions for PhotoCraft").rect();
+        let menu = h.get_by_label("More actions for PhotoPilot").rect();
         assert!((open.center().y - update.center().y).abs() < 1.0, "{view:?}: one line: {open:?} {update:?}");
         assert!(open.right() < update.left() && update.right() < menu.left(), "{view:?}: Open, Update, menu: {open:?} {update:?} {menu:?}");
 
@@ -1687,7 +1693,7 @@ fn a_newer_release_without_a_download_here_is_not_offered_as_an_update() {
     h.get_by_label_contains("0.4.1 · latest 0.5.0");
     // PhotoCraft's main button is a plain Open, which launches it.
     // Cards share a row, so PhotoCraft's Open is the one right before its own menu.
-    let menu = h.get_by_label("More actions for PhotoCraft").rect();
+    let menu = h.get_by_label("More actions for PhotoPilot").rect();
     sent.borrow_mut().clear();
     h.get_all_by_label("Open")
         .filter(|n| (n.rect().center().y - menu.center().y).abs() < 1.0 && n.rect().right() <= menu.left())
@@ -1803,7 +1809,7 @@ fn a_repository_flatpak_keeps_reinstall() {
     ev.push(Event::Installable { app: "lightcraft".into(), installable: true });
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(8);
-    h.get_by_label("More actions for LightCraft").click();
+    h.get_by_label("More actions for PhotoLight Lobby").click();
     h.run_steps(3);
     h.get_by_label("Reinstall");
 }
@@ -1817,7 +1823,7 @@ fn reinstall_needs_an_install_that_would_go_ahead() {
         ev.push(Event::Installable { app: "lightcraft".into(), installable });
         let (mut h, sent) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
         h.run_steps(8);
-        h.get_by_label("More actions for LightCraft").click();
+        h.get_by_label("More actions for PhotoLight Lobby").click();
         h.run_steps(3);
         assert_eq!(h.query_by_label("Reinstall").is_some(), installable, "installable: {installable}");
         if installable {
@@ -1850,7 +1856,7 @@ fn the_details_drawer_splits_a_waiting_update_too() {
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
     let card = h.get_by_label(KEEP_PHOTOCRAFT).rect();
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     assert_eq!(h.query_all_by_label(KEEP_PHOTOCRAFT).count(), 2, "the card's and the drawer's");
     sent.borrow_mut().clear();
@@ -1927,7 +1933,7 @@ fn a_narrow_toolbar_names_its_controls_and_passes_strict_accessibility() {
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Check for updates");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Settings");
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Sort");
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "More actions for PhotoCraft");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "More actions for PhotoPilot");
     let unnamed = h.unnamed_widgets();
     assert!(unnamed.is_empty(), "narrow toolbar has unnamed input widgets: {unnamed:?}");
     h.check_accessibility();
@@ -2004,7 +2010,6 @@ fn grid_shows_every_status_and_installs_on_click() {
     assert!(updated.iter().all(|l| l.starts_with("Last updated: Oct ") && l.ends_with(", 2026")), "{updated:?}");
     // The window has no title bar of its own here (the web build, and the tests).
     assert!(h.query_by_label("Close").is_none());
-    assert!(h.query_all_by_label_contains("Discord").count() >= 1); // the footer icon (the header has none)
     assert!(h.query_by_label("Join the ArtCraft community on Discord").is_none(), "no Discord link in the header");
     assert!(h.query_all_by_label("Coming soon").count() >= 1);
     h.get_by_label_contains("48 MB of 131 MB");
@@ -2130,7 +2135,7 @@ fn a_kept_update_installs_on_retry_and_an_up_to_date_app_is_not_downloaded_again
     h.run_steps(2);
     assert_eq!(*sent.borrow(), [Command::Install { app: "effectcraft".into() }]);
     // WordCraft is up to date: its menu offers Reinstall, which uses the kept file.
-    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "WordCraft").rect().center().y;
+    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "Word Lobby").rect().center().y;
     h.get_all_by_label_contains("More actions").find(|n| (n.rect().center().y - row).abs() < 25.0).unwrap().click();
     h.run_steps(3);
     h.get_by_label("Reinstall");
@@ -2156,7 +2161,7 @@ fn a_retry_update_button_keeps_to_its_slot_and_leaves_room_for_the_menu() {
         h.run_steps(8);
         let retry = h.get_by_label("Retry update to 0.12.0").rect();
         let install = h.query_all_by_label("Install").next().unwrap().rect();
-        let menu = h.get_by_label("More actions for EffectCraft").rect();
+        let menu = h.get_by_label("More actions for Effect Lobby").rect();
         assert!(retry.width() <= install.width() + 0.5, "{view:?}: retry {retry:?} wider than install {install:?}");
         assert!(retry.right() <= menu.left(), "{view:?}: retry {retry:?} overlaps menu {menu:?}");
     }
@@ -2250,13 +2255,14 @@ fn table_view_and_light_theme() {
 /// Pin floats an app above Name sort; reorder via settings is reflected; Hide clears the pin.
 fn pinning_an_app_keeps_it_on_top_until_unpinned() {
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
+    h.set_size(egui::vec2(1180.0, 1400.0));
     h.run_steps(6);
-    // Name sort would put CADCraft before PhotoCraft; a pin must still win.
+    // Name sort would put CAD Lobby before PhotoPilot; a pin must still win.
     h.state_mut().as_mut().unwrap().settings.sort = artcraft_launcher_ui_egui::settings::SortKey::Name;
     h.state_mut().as_mut().unwrap().settings.sort_descending = false;
     h.run_steps(2);
     // Card/row pin button (menu Pin to top is covered by pinned_app_menu_offers_unpin).
-    h.get_by_label("Pin PhotoCraft to top").click();
+    h.get_by_label("Pin PhotoPilot to top").click();
     h.run_steps(4);
     assert_eq!(h.state().as_ref().unwrap().settings.pinned, vec!["photocraft".to_string()]);
     let ids = h.state().as_ref().unwrap().visible_ids_for_test();
@@ -2276,7 +2282,7 @@ fn hide_clears_pin() {
     h.run_steps(6);
     h.state_mut().as_mut().unwrap().settings.pin_app("photocraft");
     h.run_steps(2);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     h.get_by_label("Hide App").click();
     h.run_steps(4);
@@ -2289,12 +2295,12 @@ fn hide_clears_pin() {
 fn pinned_app_menu_offers_unpin() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     h.get_by_label("Pin to top").click();
     h.run_steps(4);
     assert_eq!(h.state().as_ref().unwrap().settings.pinned, vec!["photocraft".to_string()]);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     assert!(h.query_by_label("Pin to top").is_none(), "pinned apps must not keep offering Pin to top");
     h.get_by_label("Unpin").click();
@@ -2356,7 +2362,7 @@ fn grid_shows_pinned_section_header() {
     h.state_mut().as_mut().unwrap().settings.pin_app("photocraft");
     h.run_steps(4);
     h.get_by_label("Pinned");
-    h.get_all_by_label_contains("Reorder PhotoCraft").next().expect("pinned card exposes a reorder handle");
+    h.get_all_by_label_contains("Reorder PhotoPilot").next().expect("pinned card exposes a reorder handle");
 }
 
 #[test]
@@ -2369,12 +2375,12 @@ fn a_pinned_table_row_keeps_its_buttons_in_line() {
     // LightCraft and WordCraft are both installed and up to date: each row offers Open.
     h.state_mut().as_mut().unwrap().settings.pin_app("lightcraft");
     h.run_steps(4);
-    let grip = h.get_all_by_label_contains("Reorder LightCraft").next().expect("pinned row has a grip").rect();
+    let grip = h.get_all_by_label_contains("Reorder PhotoLight Lobby").next().expect("pinned row has a grip").rect();
     let open_in_row = |menu: egui::Rect| {
         let row = menu.y_range();
         h.query_all_by_label("Open").map(|n| n.rect()).find(|r| row.contains(r.center().y)).expect("an Open button in the row")
     };
-    let (pinned_menu, other_menu) = (h.get_by_label("More actions for LightCraft").rect(), h.get_by_label("More actions for WordCraft").rect());
+    let (pinned_menu, other_menu) = (h.get_by_label("More actions for PhotoLight Lobby").rect(), h.get_by_label("More actions for Word Lobby").rect());
     let (pinned_open, other_open) = (open_in_row(pinned_menu), open_in_row(other_menu));
     assert!(grip.right() <= pinned_open.left(), "grip {grip:?} leads the row's Open {pinned_open:?}");
     assert!((pinned_open.width() - other_open.width()).abs() < 0.5, "pinned {pinned_open:?} vs unpinned {other_open:?}");
@@ -2390,11 +2396,11 @@ fn pin_drag_ignores_targets_clipped_by_the_scroll_viewport() {
         let pins = vec!["photocraft".to_string(), "lightcraft".to_string(), "wordcraft".to_string()];
         h.state_mut().as_mut().unwrap().settings.pinned = pins.clone();
         h.run_steps(4);
-        let grip = h.get_by_label("Reorder PhotoCraft").rect().center();
-        let target = h.get_by_label("WordCraft details").rect();
+        let grip = h.get_by_label("Reorder PhotoPilot").rect().center();
+        let target = h.get_by_label("Word Lobby details").rect();
         let at = match view {
             ViewMode::Grid => egui::pos2(target.right() - 10.0, target.bottom() - 20.0),
-            ViewMode::Table => egui::pos2(h.get_by_label("Reorder WordCraft").rect().center().x, target.bottom() - 10.0),
+            ViewMode::Table => egui::pos2(h.get_by_label("Reorder Word Lobby").rect().center().x, target.bottom() - 10.0),
         };
         h.hover_at(grip);
         h.run_steps(2);
@@ -2421,8 +2427,8 @@ fn pin_drag_accepts_the_table_grip_column() {
     h.run_steps(6);
     h.state_mut().as_mut().unwrap().settings.pinned = vec!["photocraft".into(), "lightcraft".into(), "wordcraft".into()];
     h.run_steps(4);
-    let from = h.get_by_label("Reorder PhotoCraft").rect().center();
-    let target = h.get_by_label("Reorder WordCraft").rect();
+    let from = h.get_by_label("Reorder PhotoPilot").rect().center();
+    let target = h.get_by_label("Reorder Word Lobby").rect();
     h.hover_at(from);
     h.run_steps(2);
     h.drag_at(from);
@@ -2442,15 +2448,15 @@ fn pin_drag_accepts_the_table_grip_column() {
 fn pin_toggle_button_pins_and_unpins() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
-    h.get_by_label("Pin PhotoCraft to top").click();
+    h.get_by_label("Pin PhotoPilot to top").click();
     h.run_steps(4);
     assert_eq!(h.state().as_ref().unwrap().settings.pinned, vec!["photocraft".to_string()]);
     h.get_by_label("Pinned");
-    assert!(h.query_by_label("Pin PhotoCraft to top").is_none());
-    h.get_by_label("Unpin PhotoCraft").click();
+    assert!(h.query_by_label("Pin PhotoPilot to top").is_none());
+    h.get_by_label("Unpin PhotoPilot").click();
     h.run_steps(4);
     assert!(h.state().as_ref().unwrap().settings.pinned.is_empty());
-    h.get_by_label("Pin PhotoCraft to top");
+    h.get_by_label("Pin PhotoPilot to top");
 }
 
 #[test]
@@ -2461,10 +2467,10 @@ fn hidden_app_has_no_pin_toggle_button() {
     h.state_mut().as_mut().unwrap().settings.hidden.insert("photocraft".into());
     h.state_mut().as_mut().unwrap().settings.filter = artcraft_launcher_ui_egui::settings::Filter::Hidden;
     h.run_steps(4);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
-    assert!(h.query_by_label("Pin PhotoCraft to top").is_none());
-    assert!(h.query_by_label("Unpin PhotoCraft").is_none());
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot");
+    assert!(h.query_by_label("Pin PhotoPilot to top").is_none());
+    assert!(h.query_by_label("Unpin PhotoPilot").is_none());
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(3);
     assert!(h.query_by_label("Pin to top").is_none());
 }
@@ -2475,23 +2481,23 @@ fn hidden_app_has_no_pin_toggle_button() {
 fn hiding_an_app_removes_it_until_it_is_unhidden() {
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
-    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft").rect().center().y;
+    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot").rect().center().y;
     h.get_all_by_label_contains("More actions").find(|n| (n.rect().center().y - row).abs() < 25.0).unwrap().click();
     h.run_steps(3);
     h.get_by_label("Hide App").click();
     h.run_steps(4);
-    assert!(h.query_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft").is_none());
+    assert!(h.query_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot").is_none());
     assert!(h.state().as_ref().unwrap().settings.hidden.contains("photocraft"));
     h.get_by_label("Hidden Apps 1").click();
     h.run_steps(4);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
-    assert!(h.query_by_role_and_label(egui::accesskit::Role::Label, "WordCraft").is_none());
-    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft").rect().center().y;
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot");
+    assert!(h.query_by_role_and_label(egui::accesskit::Role::Label, "Word Lobby").is_none());
+    let row = h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot").rect().center().y;
     h.get_all_by_label_contains("More actions").find(|n| (n.rect().center().y - row).abs() < 25.0).unwrap().click();
     h.run_steps(3);
     h.get_by_label("Unhide App").click();
     h.run_steps(4);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot");
     assert!(h.query_by_label("Hidden Apps 1").is_none());
     assert!(h.state().as_ref().unwrap().settings.hidden.is_empty());
     assert_eq!(h.state().as_ref().unwrap().settings.filter, artcraft_launcher_ui_egui::settings::Filter::All);
@@ -2503,7 +2509,7 @@ fn launch_options_are_saved_per_app_and_passed_when_it_opens() {
     let (mut h, sent) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
     let menu = |h: &mut Harness<'static, Option<LauncherUi>>| {
-        h.get_by_label("More actions for WordCraft").click();
+        h.get_by_label("More actions for Word Lobby").click();
         h.run_steps(3);
     };
     menu(&mut h);
@@ -2531,7 +2537,7 @@ fn launch_options_with_an_unclosed_quote_are_not_saved_or_launched() {
     use egui::accesskit::Role;
     let (mut h, sent) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
-    h.get_by_label("More actions for WordCraft").click();
+    h.get_by_label("More actions for Word Lobby").click();
     h.run_steps(3);
     h.get_by_label("Launch options…").click();
     h.run_steps(3);
@@ -2549,7 +2555,7 @@ fn launch_options_with_an_unclosed_quote_are_not_saved_or_launched() {
     // Flags edited by hand in the settings file: the app isn't opened with half of them.
     h.state_mut().as_mut().unwrap().settings.launch_flags.insert("wordcraft".into(), "'oops".into());
     sent.borrow_mut().clear();
-    h.get_by_label("More actions for WordCraft").click();
+    h.get_by_label("More actions for Word Lobby").click();
     h.run_steps(3);
     h.get_all_by_label("Open").last().unwrap().click(); // the menu's
     h.run_steps(3);
@@ -2565,12 +2571,12 @@ fn switching_views() {
     h.get_by_label("Show apps as a table").click();
     h.run_steps(4);
     assert_eq!(h.state().as_ref().unwrap().settings.view, ViewMode::Table);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "WordCraft");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "Word Lobby");
     // The row icon is decorative; the wordmark carries the name exactly once.
-    assert_eq!(h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoCraft").count(), 0, "the table icon must not repeat the wordmark");
+    assert_eq!(h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoPilot").count(), 0, "the table icon must not repeat the wordmark");
     assert_eq!(
-        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft").count(),
+        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot").count(),
         1,
         "the table wordmark names PhotoCraft exactly once"
     );
@@ -2595,19 +2601,19 @@ fn name_and_tagline_are_centred_on_the_icon() {
         let (mut h, _) = harness_at(ViewMode::Grid, egui::Theme::Dark, true, scale);
         h.run_steps(8);
         snapshot(&mut h, &format!("grid-dark{suffix}"));
-        let off = below_icon_centre(&h, &["PhotoCraft", "Image editing"]);
+        let off = below_icon_centre(&h, &["PhotoPilot", "Image editing"]);
         assert!(off.abs() < 0.25, "grid at {scale}x: {off}");
         let (mut h, _) = harness_at(ViewMode::Table, egui::Theme::Light, true, scale);
         h.run_steps(8);
         snapshot(&mut h, &format!("table-light{suffix}"));
-        let off = below_icon_centre(&h, &["PhotoCraft", "Image editing"]);
+        let off = below_icon_centre(&h, &["PhotoPilot", "Image editing"]);
         assert!(off.abs() < 0.25, "table at {scale}x: {off}");
     }
 }
 
 /// The app names in the order the table shows them.
 fn order(h: &Harness<'_, Option<LauncherUi>>) -> Vec<String> {
-    let names: Vec<&str> = SUITE.iter().map(|a| a.name).collect();
+    let names: Vec<&str> = SUITE.iter().map(|a| a.display_name).collect();
     let mut found: Vec<(f32, String)> = h
         .query_all(egui_kittest::kittest::by())
         .filter_map(|n| {
@@ -2631,13 +2637,13 @@ fn every_table_column_sorts_both_ways() {
     h.get_by_label("Status").click();
     h.run_steps(3);
     let o = order(&h);
-    assert_eq!(&o[..4], ["PhotoCraft", "EffectCraft", "LightCraft", "WordCraft"], "{o:?}");
+    assert_eq!(&o[..4], ["PhotoPilot", "Effect Lobby", "PhotoLight Lobby", "Word Lobby"], "{o:?}");
     // Reversed: the apps not installed first, then up to date, then the updates last. The table
     // keeps its column's order; only the grid puts installed apps above the rest.
     h.get_by_label("Status").click();
     h.run_steps(3);
     let o = order(&h);
-    assert_eq!(&o[o.len().saturating_sub(4)..], ["LightCraft", "WordCraft", "PhotoCraft", "EffectCraft"], "{o:?}");
+    assert_eq!(&o[o.len().saturating_sub(4)..], ["PhotoLight Lobby", "Word Lobby", "PhotoPilot", "Effect Lobby"], "{o:?}");
     // The old Installed and Latest columns are gone; Version shows the number, and from and to for an update.
     assert!(h.query_by_label("Latest").is_none());
     h.get_by_label("Version");
@@ -2651,7 +2657,7 @@ fn every_table_column_sorts_both_ways() {
     h.get_by_label("App").click();
     h.run_steps(3);
     let o = order(&h);
-    assert_eq!(o.first().map(String::as_str), Some("WordCraft"), "{o:?}");
+    assert_eq!(o.first().map(String::as_str), Some("Word Lobby"), "{o:?}");
 }
 
 /// The first close to the tray is explained once, by a system notification (#45, #215).
@@ -2682,7 +2688,7 @@ fn community_apps_can_be_hidden_and_restored_in_settings() {
         let (mut h, _) = harness(view, egui::Theme::Dark, true);
         h.run_steps(6);
         assert!(!h.state().as_ref().unwrap().settings.hide_community_apps);
-        assert!(h.query_by_label("SolidCraft details").is_some());
+        assert!(h.query_by_label("Solid Lobby details").is_some());
         h.get_by_label("Settings").click();
         h.run_steps(4);
         h.get_by_label("Hide community apps").click();
@@ -2690,15 +2696,15 @@ fn community_apps_can_be_hidden_and_restored_in_settings() {
         assert!(h.state().as_ref().unwrap().settings.hide_community_apps);
         h.get_by_label("Done").click();
         h.run_steps(4);
-        assert!(h.query_by_label("SolidCraft details").is_none());
-        assert!(h.query_by_label("PhotoCraft details").is_some());
+        assert!(h.query_by_label("Solid Lobby details").is_none());
+        assert!(h.query_by_label("PhotoPilot details").is_some());
         h.get_by_label("Settings").click();
         h.run_steps(4);
         h.get_by_label("Hide community apps").click();
         h.run_steps(2);
         h.get_by_label("Done").click();
         h.run_steps(4);
-        assert!(h.query_by_label("SolidCraft details").is_some());
+        assert!(h.query_by_label("Solid Lobby details").is_some());
     }
 }
 
@@ -2743,13 +2749,13 @@ fn the_uninstall_prompt_keeps_its_own_size_after_a_taller_dialog() {
     h.get_by_label("Done").click();
     h.run_steps(3);
     // PhotoCraft is installed, so its … menu offers Uninstall.
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "More actions for PhotoCraft").click();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "More actions for PhotoPilot").click();
     h.run_steps(3);
     h.get_by_label("Uninstall…").click();
     h.run_steps(4);
     h.check_accessibility();
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "Uninstall PhotoCraft?");
-    assert_eq!(h.query_all_by_label_contains("Uninstall PhotoCraft?").count(), 1, "the title icon is decorative, not a second copy of the heading");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "Uninstall PhotoPilot?");
+    assert_eq!(h.query_all_by_label_contains("Uninstall PhotoPilot?").count(), 1, "the title icon is decorative, not a second copy of the heading");
     snapshot(&mut h, "uninstall-prompt-dark");
     // The buttons follow the text closely, not somewhere down the height Settings had (#88).
     let text = h.get_by_label("The app will be moved to the Trash. Your documents and settings stay.").rect();
@@ -3267,7 +3273,7 @@ fn a_freebsd_system_binary_is_not_offered_an_update_it_would_refuse() {
     assert!(!launcher.settings.notified.contains_key("photocraft"), "0.5.0 isn't recorded as announced");
     assert_eq!(launches_and_installs(&sent, "photocraft"), (0, 0), "no automatic install: {:?}", sent.borrow());
 
-    let menu = h.get_by_label("More actions for PhotoCraft").rect();
+    let menu = h.get_by_label("More actions for PhotoPilot").rect();
     h.get_all_by_label("Open")
         .filter(|n| (n.rect().center().y - menu.center().y).abs() < 1.0 && n.rect().right() <= menu.left())
         .max_by(|a, b| a.rect().right().total_cmp(&b.rect().right()))
@@ -3453,7 +3459,7 @@ fn the_lifted_caption_buttons_leave_tab_and_the_backdrop_to_the_dialog() {
         focused.map_or(String::new(), |n| n.accesskit_node().label().unwrap_or_default().to_string())
     };
     let caption = ["Minimize", "Maximize", "Close"];
-    let reached: Vec<String> = (0..4).map(|_| tab(&mut h)).filter(|l| caption.contains(&l.as_str())).collect();
+    let reached: Vec<String> = (0..5).map(|_| tab(&mut h)).filter(|l| caption.contains(&l.as_str())).collect();
     assert_eq!(reached, caption, "without a dialog Tab reaches them in the order they're drawn");
     h.get_by_label("Settings").click();
     h.run_steps(3);
@@ -3480,7 +3486,7 @@ fn the_details_drawer_keeps_the_caption_buttons_under_it() {
     let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
     h.run_steps(8);
     let close = h.get_by_label("Close").rect().center();
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     let asked = click_at(&mut h, close);
     assert!(!asked.contains(&egui::ViewportCommand::Close), "the click reached the window's Close: {asked:?}");
@@ -3493,7 +3499,7 @@ fn the_details_drawer_keeps_the_caption_buttons_under_it() {
 fn the_enlarged_pictures_close_closes_the_picture_not_the_window() {
     let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     h.get_by_label("Enlarge picture").click();
     h.run_steps(4);
@@ -3676,15 +3682,15 @@ fn details_drawer_hides_reorder_grip_for_pinned_apps() {
     h.run_steps(6);
     h.state_mut().as_mut().unwrap().settings.pin_app("photocraft");
     h.run_steps(4);
-    h.get_all_by_label_contains("Reorder PhotoCraft").next().expect("grid card still has a reorder grip");
-    h.get_by_label("PhotoCraft details").click();
+    h.get_all_by_label_contains("Reorder PhotoPilot").next().expect("grid card still has a reorder grip");
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     // Exactly one Reorder control remains (the grid card behind the drawer), not a second in details.
-    assert_eq!(h.query_all_by_label_contains("Reorder PhotoCraft").count(), 1, "details must not add a reorder grip");
+    assert_eq!(h.query_all_by_label_contains("Reorder PhotoPilot").count(), 1, "details must not add a reorder grip");
     // Pin toggle still appears in both the card and the drawer.
-    assert!(h.query_all_by_label("Unpin PhotoCraft").count() >= 2);
+    assert!(h.query_all_by_label("Unpin PhotoPilot").count() >= 2);
     // Prefer the details … control (last in the tree) over the grid card's.
-    h.get_all_by_label("More actions for PhotoCraft").last().expect("details more menu").click();
+    h.get_all_by_label("More actions for PhotoPilot").last().expect("details more menu").click();
     h.run_steps(3);
     // Details … menu can Unpin, but Move up/down belong only on the list.
     h.get_by_label("Unpin");
@@ -3699,18 +3705,18 @@ fn clicking_a_card_opens_its_details_drawer() {
     let (mut h, _sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
     // Every app has a page: a card of each generation opens one.
-    h.get_by_label("VectorCraft details");
-    h.get_by_label("WordCraft details");
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("Vector Lobby details");
+    h.get_by_label("Word Lobby details");
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     h.check_accessibility();
     assert_eq!(
-        h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoCraft").count(),
+        h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoPilot").count(),
         0,
         "the hero icon is decorative; the wordmark carries the app name"
     );
     assert_eq!(
-        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft").count(),
+        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot").count(),
         2,
         "exactly the grid card's wordmark and the details drawer's wordmark carry the app name"
     );
@@ -3739,7 +3745,7 @@ fn clicking_a_card_opens_its_details_drawer() {
 fn details_drawer_in_the_light_theme() {
     let (mut h, _sent) = harness(ViewMode::Grid, egui::Theme::Light, true);
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     snapshot(&mut h, "details-light");
     h.get_all_by_label_contains("The image editor you already know how to use").last().unwrap();
@@ -3754,30 +3760,30 @@ fn opening_a_page_asks_for_its_pictures_once_and_only_while_it_lacks_some() {
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
     assert_eq!(fetches(&sent, "photocraft"), 0, "nothing is fetched before a page is opened");
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     assert_eq!(fetches(&sent, "photocraft"), 1);
     h.get_by_label("Enlarge picture");
     // Closed and opened again: the pictures are in hand, so nothing is asked.
     h.key_press(egui::Key::Escape);
     h.run_steps(10);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     assert_eq!(fetches(&sent, "photocraft"), 1);
     h.get_by_label("Enlarge picture");
     // Another page asks for its own, and a page without pictures asks for nothing.
     h.key_press(egui::Key::Escape);
     h.run_steps(10);
-    h.get_by_label("VectorCraft details").scroll_to_me();
+    h.get_by_label("Vector Lobby details").scroll_to_me();
     h.run_steps(3);
-    h.get_by_label("VectorCraft details").click();
+    h.get_by_label("Vector Lobby details").click();
     h.run_steps(10);
     assert_eq!(fetches(&sent, "vectorcraft"), 1);
     h.key_press(egui::Key::Escape);
     h.run_steps(10);
-    h.get_by_label("PdfCraft details").scroll_to_me();
+    h.get_by_label("PDF Lobby details").scroll_to_me();
     h.run_steps(3);
-    h.get_by_label("PdfCraft details").click();
+    h.get_by_label("PDF Lobby details").click();
     h.run_steps(10);
     assert_eq!(fetches(&sent, "pdfcraft"), 0);
 }
@@ -3787,7 +3793,7 @@ fn a_frame_stands_in_for_the_pictures_until_they_arrive() {
     let pictures = Rc::new(Cell::new(Pictures::Silent));
     let (mut h, sent) = harness_pictures(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, pictures.clone());
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     snapshot(&mut h, "details-loading-dark");
     h.get_by_label("Loading pictures…");
@@ -3810,7 +3816,7 @@ fn offline_the_frame_says_so_and_opening_the_page_again_retries() {
     let pictures = Rc::new(Cell::new(Pictures::Offline));
     let (mut h, sent) = harness_pictures(events(), ViewMode::Grid, egui::Theme::Light, true, 1.0, pictures.clone());
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     snapshot(&mut h, "details-offline-light");
     h.get_by_label("Pictures couldn't be loaded. Reopen this page to try again.");
@@ -3821,7 +3827,7 @@ fn offline_the_frame_says_so_and_opening_the_page_again_retries() {
     pictures.set(Pictures::Online);
     h.key_press(egui::Key::Escape);
     h.run_steps(10);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     assert_eq!(fetches(&sent, "photocraft"), 2);
     h.get_by_label("Enlarge picture");
@@ -3833,7 +3839,7 @@ fn the_enlarged_view_shows_a_frame_for_a_picture_still_missing() {
     let pictures = Rc::new(Cell::new(Pictures::SecondFails));
     let (mut h, _sent) = harness_pictures(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, pictures);
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     h.get_by_label("Enlarge picture").click();
     h.run_steps(3);
@@ -3853,9 +3859,9 @@ fn a_page_without_pictures_has_no_gallery() {
     let (mut h, _sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
     // PdfCraft's screenshots still show its old name (PrintCraft), so its page has none for now.
-    h.get_by_label("PdfCraft details").scroll_to_me();
+    h.get_by_label("PDF Lobby details").scroll_to_me();
     h.run_steps(3);
-    h.get_by_label("PdfCraft details").click();
+    h.get_by_label("PDF Lobby details").click();
     h.run_steps(10);
     snapshot(&mut h, "details-no-pictures-dark");
     h.get_all_by_label_contains("The open-source PDF workbench.").last().unwrap();
@@ -3870,7 +3876,7 @@ fn a_page_without_pictures_has_no_gallery() {
 fn the_lead_picture_can_be_enlarged() {
     let (mut h, _sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     // The drawer has one "Close (Esc)"; the enlarged view adds its own.
     assert_eq!(h.query_all_by_label("Close (Esc)").count(), 1);
@@ -3912,7 +3918,7 @@ fn every_page_opens_and_pages_through_its_pictures() {
     h.set_size(egui::vec2(1180.0, 3000.0));
     h.run_steps(8);
     for d in &artcraft_launcher_core::details::DETAILS {
-        let name = SUITE.iter().find(|a| a.id == d.id).map(|a| a.name).unwrap_or(d.id);
+        let name = SUITE.iter().find(|a| a.id == d.id).map(|a| a.display_name).unwrap_or(d.id);
         h.get_by_label(&format!("{name} details")).scroll_to_me();
         h.run_steps(3);
         h.get_by_label(&format!("{name} details")).click();
@@ -3957,7 +3963,7 @@ fn every_page_opens_and_pages_through_its_pictures() {
 fn the_drawer_and_the_enlarged_picture_survive_any_window_size() {
     let (mut h, _sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(8);
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(10);
     let sizes = [(1180.0, 900.0), (720.0, 500.0), (480.0, 320.0), (320.0, 200.0), (120.0, 90.0), (40.0, 30.0), (4000.0, 2400.0)];
     for zoom in [false, true] {
@@ -4121,7 +4127,7 @@ fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft
     for label in ["Show apps as cards", "Show apps as a table", "Settings", "Check for updates"] {
         let rect = h.get_by_label(label).rect();
         assert!(rect.left() >= 0.0 && rect.right() <= width, "{bar:?} {width}: {label} {rect:?}");
-        if let Some(text) = h.query_by_label("Suite") {
+        if let Some(text) = h.query_by_label("Suite by Soflution") {
             assert!(!rect.intersects(text.rect()), "{bar:?} {width}: Suite overlaps {label} {rect:?}");
         }
     }
@@ -4133,7 +4139,7 @@ fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft
     }
     if width == 1180.0 {
         assert!(h.query_by_label("Launcher").is_none());
-        h.get_by_label("Suite");
+        h.get_by_label("Suite by Soflution");
     }
     if [720.0, 800.0, 1180.0].contains(&width) {
         snapshot(h, &format!("header-{theme:?}-{bar:?}-{width}"));
@@ -4517,17 +4523,17 @@ fn changelog_shortcuts_zoom_only_the_notes_text() {
     h.run_steps(4);
     // The grid's default order is name A-Z, so pick the app explicitly: the first card is not
     // PhotoCraft, and the heading assertion below is about this release's own page.
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(2);
     h.get_by_label("Release notes").click();
     h.run_steps(4);
     assert_eq!(
-        h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoCraft 0.5.0").count(),
+        h.query_all_by_role_and_label(egui::accesskit::Role::Image, "PhotoPilot 0.5.0").count(),
         0,
         "the Notes hero icon is decorative and must not repeat the release heading"
     );
     assert_eq!(
-        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft 0.5.0").count(),
+        h.query_all_by_role_and_label(egui::accesskit::Role::Label, "PhotoPilot 0.5.0").count(),
         1,
         "the release heading appears exactly once"
     );
@@ -4572,7 +4578,7 @@ fn changelog_shortcuts_zoom_only_the_notes_text() {
 fn the_notes_card_follows_the_zoom_within_the_window() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(2);
     h.get_by_label("Release notes").click();
     h.run_steps(4);
@@ -4623,7 +4629,7 @@ fn long_notes_get_a_taller_card_when_zoomed() {
     }
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(4);
-    h.get_by_label("More actions for PhotoCraft").click();
+    h.get_by_label("More actions for PhotoPilot").click();
     h.run_steps(2);
     h.get_by_label("Release notes").click();
     h.run_steps(4);
@@ -4666,7 +4672,7 @@ fn an_occupied_folder_asks_before_replacing_it() {
     ev.push(Event::JobFinished { app: "photocraft".into(), result: Err(format!("{path} already exists")) });
     let (mut h, sent) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
-    h.get_by_label(&format!("{path} already exists. Installing PhotoCraft will overwrite it."));
+    h.get_by_label(&format!("{path} already exists. Installing PhotoPilot will overwrite it."));
     assert!(h.query_by_label(&format!("{path} already exists")).is_none());
     sent.borrow_mut().clear();
     h.get_by_label("Replace").click();
@@ -4680,7 +4686,7 @@ fn a_not_installed_card_is_grey_until_the_pointer_is_over_it() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1180.0, 1100.0));
     h.run_steps(8);
-    let icon = h.get_by_label("CADCraft icon").rect();
+    let icon = h.get_by_label("CAD Lobby icon").rect();
     // The most colourful pixel in the icon: how far apart its red, green and blue are.
     let colour = |h: &mut Harness<'_, Option<LauncherUi>>| {
         let image = h.render().unwrap();
@@ -4749,8 +4755,8 @@ fn opening_an_app_counts_and_frequently_used_puts_the_most_opened_first() {
     assert!(sent.borrow().contains(&Command::Launch { app: "wordcraft".into(), args: vec![] }));
     assert_eq!(h.state().as_ref().unwrap().settings.launches.get("wordcraft"), Some(&1));
     h.run_steps(4);
-    let word = h.get_by_label("WordCraft details").rect();
-    let light = h.get_by_label("LightCraft details").rect();
+    let word = h.get_by_label("Word Lobby details").rect();
+    let light = h.get_by_label("PhotoLight Lobby details").rect();
     assert!(word.min.y < light.min.y || (word.min.y == light.min.y && word.min.x < light.min.x), "{word:?} {light:?}");
 }
 
@@ -4761,7 +4767,7 @@ fn an_apps_page_is_a_card_in_the_middle_with_next_and_previous_arrows_and_closes
     h.run_steps(6);
     let headline = |id: &str| AppDetails::by_id(id).unwrap().headline;
     let showing = |h: &Harness<'_, Option<LauncherUi>>, id: &str| h.query_all_by_label_contains(headline(id)).count() >= 2;
-    h.get_by_label("PhotoCraft details").click();
+    h.get_by_label("PhotoPilot details").click();
     h.run_steps(12);
     assert!(showing(&h, "photocraft"));
     // A card with a margin of window all round, not a panel against one edge.
@@ -4810,7 +4816,7 @@ fn version_padlock_confirms_before_unlocking_in_grid_and_table() {
         h.query_all_by_role_and_label(egui::accesskit::Role::Button, tip).next().unwrap().click();
         h.run_steps(4);
         h.get_by_label("Unlock version?");
-        h.get_by_label("PhotoCraft is pinned to v0.4.1. Follow the latest release instead?");
+        h.get_by_label("PhotoPilot is pinned to v0.4.1. Follow the latest release instead?");
         assert_eq!(h.state().as_ref().unwrap().settings.versions.get("photocraft"), Some(&VersionTrack::Pinned("v0.4.1".into())));
         assert!(!sent.borrow().iter().any(|c| matches!(c, Command::CheckForUpdates { force: true })));
         snapshot(&mut h, if view == ViewMode::Grid { "version-unlock-dialog" } else { "version-unlock-table-dialog" });

@@ -60,7 +60,7 @@ impl LauncherUi {
         ui.add(
             egui::Label::new(crate::fmt(
                 tl!("{app} is pinned to {version}. Follow the latest release instead?"),
-                &[("app", app.name), ("version", tag)],
+                &[("app", app.display_name), ("version", tag)],
             ))
             .wrap(),
         );
@@ -83,7 +83,7 @@ impl LauncherUi {
         };
         let t = Tokens::get(ui.ctx());
         ui.set_width(480.0f32.min((ui.ctx().content_rect().width() - 80.0).max(240.0)));
-        ui.heading(format!("{} · {}", app.name, tl!("Choose version")));
+        ui.heading(format!("{} · {}", app.display_name, tl!("Choose version")));
         ui.add_space(8.0);
         let label = ui.label(tl!("Version"));
         // A choice keeps the dialog open: the Install button below follows it.
@@ -238,7 +238,7 @@ impl LauncherUi {
         if matches!(installed.source, Deb | Rpm | Pacman) && version::parse(tag).is_some_and(|chosen| older(&chosen)) {
             return Some(crate::fmt(
                 tl!("Going back to an older version of {app} isn't available for this kind of install yet."),
-                &[("app", entry.app.name)],
+                &[("app", entry.app.display_name)],
             ));
         }
         if installed.source != Msi {
@@ -250,7 +250,7 @@ impl LauncherUi {
         (older(chosen.version.as_ref()?) && restore_point(releases, installed, chosen, false) == RestorePoint::None).then(|| {
             crate::fmt(
                 tl!("{app} {version} isn't published any more, so it couldn't be put back if going back fails."),
-                &[("app", entry.app.name), ("version", &have.to_string())],
+                &[("app", entry.app.display_name), ("version", &have.to_string())],
             )
         })
     }
@@ -573,7 +573,7 @@ mod tests {
     fn shared_selection_legacy_picker_really_follows_and_pins_main_supported_nightlies() {
         use egui_kittest::kittest::Queryable;
         // Apps without their own Nightly channel keep main's ordinary picker behaviour.
-        for id in ["solidcraft", "mailcraft"] {
+        for id in ["solidcraft", "courly", "glintmotion"] {
             assert!(!CraftApp::by_id(id).unwrap().has_separate_nightly_channel(), "{id} must stay an app without its own Nightly channel");
             let (mut harness, sent) = picker(id, VersionTrack::Stable);
             harness.get_by_value("v0.9.0 (latest release)").click();

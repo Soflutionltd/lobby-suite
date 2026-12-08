@@ -213,6 +213,9 @@ figcraft	Interface design and prototyping	ინტერფეისის დ�
 solidcraft	Parametric 3D CAD	პარამეტრული 3D დაპროექტება
 mailcraft	Mail, calendar and contacts	ფოსტა, კალენდარი და კონტაქტები
 courly	Mail and calendar	ფოსტა და კალენდარი
+glintmotion	Motion design studio	მოუშენ-დიზაინის სტუდია
+loopcraft	Pattern-based music workstation	პატერნებზე დაფუძნებული მუსიკალური სადგური
+notecraft	Notes, notebooks and canvas pages	ჩანაწერები, რვეულები და ტილოს გვერდები
 
 # Contextual: month abbreviations for date rendering
 month	Jan	იან

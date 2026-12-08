@@ -89,7 +89,7 @@ pub fn bell() -> ImageSource<'static> {
 
 /// The Lobby Suite "L" monogram, used in Settings and launcher update dialogs.
 pub fn lobby_suite_mark() -> ImageSource<'static> {
-    egui::include_image!("../../../docs/brand/lobby-suite-mark.svg")
+    egui::include_image!("../../../docs/brand/lobby-suite-mark.png")
 }
 
 /// The ArtCraft "A" mark in blue, as supplied: retained for upstream attribution compatibility.

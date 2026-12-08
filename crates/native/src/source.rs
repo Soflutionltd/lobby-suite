@@ -1111,10 +1111,11 @@ mod tests {
 
     #[test]
     fn an_app_with_a_former_repo_is_found_under_either_name() {
-        // MailCraft moved from `UCS-Care-Group` to `UCSLabs` (#1593). Before the rename the new name
-        // is a 404, after it the new name answers: either way the release is found once, and its
-        // downloads belong to the repo that answered.
-        let mut app = *artcraft_launcher_core::CraftApp::by_id("mailcraft").unwrap();
+        // A community app that moved repos (#1593). Before the rename the new name is a 404,
+        // after it the new name answers: either way the release is found once, and its downloads
+        // belong to the repo that answered.
+        let mut app = *artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap();
+        app.id = "mailcraft";
         app.repo = "UCSLabs/mailcraft";
         app.former_repo = Some("UCS-Care-Group/mailcraft");
         let app = &app;
@@ -1150,7 +1151,8 @@ mod tests {
     #[test]
     fn a_release_saved_under_the_former_name_still_stands_in() {
         // Checked before the rename, opened offline after it: nothing is saved under the new name.
-        let mut app = *artcraft_launcher_core::CraftApp::by_id("mailcraft").unwrap();
+        let mut app = *artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap();
+        app.id = "mailcraft";
         app.repo = "UCSLabs/mailcraft";
         app.former_repo = Some("UCS-Care-Group/mailcraft");
         let app = &app;
@@ -1161,7 +1163,11 @@ mod tests {
     #[test]
     fn a_failed_lookup_is_not_retried_under_the_former_name() {
         // A rate limit or network error says nothing about which name holds the release.
-        let app = artcraft_launcher_core::CraftApp::by_id("mailcraft").unwrap();
+        let mut app = *artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap();
+        app.id = "mailcraft";
+        app.repo = "UCSLabs/mailcraft";
+        app.former_repo = Some("UCS-Care-Group/mailcraft");
+        let app = &app;
         let asked = Cell::new(0);
         let answer = with_former(
             &ReleaseQuery::for_app(app, app.repo),

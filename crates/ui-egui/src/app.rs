@@ -518,7 +518,7 @@ impl LauncherUi {
                     let flags = self.settings.launch_flags.get(id).map_or("", String::as_str);
                     // The dialog only saves flags that split, but the settings file can be edited by hand.
                     let Ok(args) = artcraft_launcher_core::args::split(flags) else {
-                        let name = self.entry(id).map_or(id.as_str(), |e| e.app.name).to_string();
+                        let name = self.entry(id).map_or(id.as_str(), |e| e.app.display_name).to_string();
                         let text = crate::i18n::fmt(tl!("{name} wasn't opened: a quote in its launch options isn't closed."), &[("name", &name)]);
                         self.queue_toast(text, true);
                         self.flushed.push(action.clone());
@@ -904,7 +904,7 @@ impl LauncherUi {
             }
             let Some(v) = e.latest_label() else { continue };
             if self.settings.notified.get(e.app.id) != Some(&v) {
-                fresh.push((e.app.id, e.app.name, v));
+                fresh.push((e.app.id, e.app.display_name, v));
             }
         }
         if fresh.is_empty() {
@@ -1216,7 +1216,10 @@ impl LauncherUi {
                 self.in_filter(e, self.settings.filter)
                     && !(self.settings.hide_community_apps && e.app.kind == artcraft_launcher_core::catalog::AppKind::Community)
                     && self.platform.is_none_or(|p| e.app.runs_on(p.os))
-                    && (needle.is_empty() || e.app.name.to_lowercase().contains(&needle) || e.app.tagline.to_lowercase().contains(&needle))
+                    && (needle.is_empty()
+                        || e.app.display_name.to_lowercase().contains(&needle)
+                        || e.app.name.to_lowercase().contains(&needle)
+                        || e.app.tagline.to_lowercase().contains(&needle))
             })
             .collect();
         let platform = self.platform;
@@ -1240,7 +1243,7 @@ impl LauncherUi {
         rest.sort_by(|(ia, a), (ib, b)| {
             let ord = match sort {
                 SortKey::Suite => dir(ia.cmp(ib)),
-                SortKey::Name => dir(a.app.name.cmp(b.app.name)),
+                SortKey::Name => dir(a.app.display_name.cmp(b.app.display_name)),
                 SortKey::Status => {
                     dir(crate::model::status_rank(&a.status(platform, manage)).cmp(&crate::model::status_rank(&b.status(platform, manage))))
                 }

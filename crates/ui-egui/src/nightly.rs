@@ -221,7 +221,7 @@ fn nightly_install_is_redundant(entry: &AppEntry) -> bool {
 }
 
 fn nightly_failure(app: &str, reason: &str, template: &str) -> String {
-    let name = artcraft_launcher_core::CraftApp::by_id(app).map_or(app, |app| app.name);
+    let name = artcraft_launcher_core::CraftApp::by_id(app).map_or(app, |app| app.display_name);
     crate::fmt(template, &[("app", name), ("reason", &crate::i18n::msg(reason))])
 }
 
@@ -754,7 +754,7 @@ impl LauncherUi {
             }
             separated = true;
             let reason = |ui: &mut Ui| {
-                ui.add(egui::Label::new(crate::widgets::heading(entry.app.name, crate::theme::DIALOG_TITLE, tokens.ink_strong)).wrap());
+                ui.add(egui::Label::new(crate::widgets::heading(entry.app.display_name, crate::theme::DIALOG_TITLE, tokens.ink_strong)).wrap());
                 ui.horizontal(|ui| {
                     let diameter = ui.text_style_height(&egui::TextStyle::Small) * 0.5;
                     let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(diameter), egui::Sense::hover());
@@ -961,9 +961,9 @@ impl LauncherUi {
         let installed_version = entry.installed.as_ref().and_then(|copy| copy.version.as_ref()).map(ToString::to_string);
         let candidate = (enabled && (!installed || can_install)).then(|| nightly_release_version(entry)).flatten();
         ui.horizontal(|ui| {
-            crate::icons::nightly_icon(ui, entry.app.id, entry.app.name, 48.0);
+            crate::icons::nightly_icon(ui, entry.app.id, entry.app.display_name, 48.0);
             ui.horizontal_wrapped(|ui| {
-                ui.add(egui::Label::new(crate::widgets::heading(entry.app.name, crate::theme::DIALOG_TITLE, tokens.ink_strong)).wrap());
+                ui.add(egui::Label::new(crate::widgets::heading(entry.app.display_name, crate::theme::DIALOG_TITLE, tokens.ink_strong)).wrap());
                 let badge =
                     if self.entry(entry.app.id).is_some_and(|stable| self.is_nightly_only(stable)) { tl!("Nightly only") } else { tl!("Nightly") };
                 crate::widgets::badge(ui, badge, tokens.accent_ink);
@@ -1916,7 +1916,7 @@ mod status_tests {
         ]);
         let toasts = state.logic(&settings);
         assert_eq!(toasts.len(), 1);
-        assert!(toasts[0].contains("PhotoCraft") && toasts[0].contains("offline"));
+        assert!(toasts[0].contains("PhotoPilot") && toasts[0].contains("offline"));
         fake.events.borrow_mut().push(status(200, 100, true, Some(600)));
         assert!(state.logic(&settings).is_empty(), "replaying status must not raise another toast");
         let entry = state.entries.iter().find(|entry| entry.app.id == "photocraft").unwrap();
@@ -2322,8 +2322,8 @@ mod status_tests {
         assert_eq!(
             toasts,
             [
-                "Couldn’t open the PhotoCraft developer build: controlled spawn failure",
-                "Couldn’t finish installing the PhotoCraft developer build: controlled admission refusal",
+                "Couldn’t open the PhotoPilot developer build: controlled spawn failure",
+                "Couldn’t finish installing the PhotoPilot developer build: controlled admission refusal",
             ]
         );
         assert_eq!(state.entries.iter().find(|entry| entry.app.id == "photocraft").unwrap().job, Some(JobPhase::Removing));
@@ -2341,8 +2341,8 @@ mod status_tests {
     fn reveal_and_last_copy_removal_failures_toast_once_even_while_off() {
         use egui_kittest::Harness;
         use egui_kittest::kittest::Queryable;
-        const REVEAL: &str = "Couldn’t show the PhotoCraft developer build: The folder could not be opened.";
-        const REMOVE: &str = "Couldn’t finish uninstalling the PhotoCraft developer build: Could not save the removal record.";
+        const REVEAL: &str = "Couldn’t show the PhotoPilot developer build: The folder could not be opened.";
+        const REMOVE: &str = "Couldn’t finish uninstalling the PhotoPilot developer build: Could not save the removal record.";
         struct Host;
         impl crate::Host for Host {}
         let fake = FakeBackend::default();
@@ -2518,7 +2518,7 @@ mod status_tests {
         ]);
         let toasts = state.logic(&settings);
         assert_eq!(toasts.len(), 1);
-        assert!(toasts[0].contains("GridCraft"));
+        assert!(toasts[0].contains("Grid Lobby"));
         let grid = state.entries.iter().find(|entry| entry.app.id == "gridcraft").unwrap();
         assert!(NightlyState::entry_visible(grid, true));
 
@@ -2879,10 +2879,10 @@ mod polish_tests {
     fn mixed_height_cards_share_grid_tracks_on_the_last_row() {
         let mut harness = page(840.0, ThemeChoice::Dark, current(), Rc::default());
         let state = &mut harness.state_mut().as_mut().unwrap().nightly;
-        let mut names = vec!["PhotoCraft"];
+        let mut names = vec!["PhotoPilot"];
         for entry in state.entries.iter_mut().filter(|entry| entry.app.id != "photocraft").take(2) {
             entry.latest = Some(release(CURRENT));
-            names.push(entry.app.name);
+            names.push(entry.app.display_name);
         }
         harness.run_steps(4);
         // Read the actual painted frame around each accessible app heading, not the grid's target size.
@@ -3131,14 +3131,14 @@ mod polish_tests {
                     state
                         .statuses
                         .insert(entry.app.id.into(), NightlyStatus { attempted_at: Some(1000), verified_at: Some(1000), ..Default::default() });
-                    not_listed_names.push(entry.app.name);
+                    not_listed_names.push(entry.app.display_name);
                 }
             }
         }
         harness.run_steps(4);
-        harness.get_by_label("PhotoCraft");
+        harness.get_by_label("PhotoPilot");
         harness.get_by_label("Install");
-        assert!(harness.query_by_label("GridCraft").is_none(), "indeterminate uncatalogued app must be omitted");
+        assert!(harness.query_by_label("Grid Lobby").is_none(), "indeterminate uncatalogued app must be omitted");
         for name in not_listed_names {
             assert!(harness.query_by_label(name).is_none(), "NotListed app {name} must be omitted");
         }
@@ -3152,7 +3152,7 @@ mod polish_tests {
 
         let not_listed = Card { installed: Some(Some(CURRENT)), latest: Some(LatestRelease::None), installable: Some(false), ..current() };
         let harness = page(1120.0, ThemeChoice::Dark, not_listed, Rc::default());
-        harness.get_by_label("PhotoCraft");
+        harness.get_by_label("PhotoPilot");
         harness.get_by_label("Open");
 
         let indeterminate = Card {
@@ -3171,7 +3171,7 @@ mod polish_tests {
             state.statuses.insert("gridcraft".into(), NightlyStatus { attempted_at: Some(1000), verified_at: Some(1000), ..Default::default() });
         }
         harness.run_steps(4);
-        harness.get_by_label("PhotoCraft");
+        harness.get_by_label("PhotoPilot");
         harness.get_by_label("Open");
         assert!(harness.query_by_label("Check details").is_some(), "installed app's indeterminate status stays visible in Check details");
     }

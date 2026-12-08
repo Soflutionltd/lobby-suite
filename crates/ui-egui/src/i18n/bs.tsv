@@ -439,6 +439,9 @@ anicraft	Tweens that ease	Tweenovi s ublažavanjem
 anicraft	Vector animation on a timeline you know.	Vektorska animacija na vremenskoj liniji koju poznajete.
 mailcraft	Mail, calendar and contacts	Pošta, kalendar i kontakti
 courly	Mail and calendar	Pošta i kalendar
+glintmotion	Motion design studio	Studio za animaciju i pokretnu grafiku
+loopcraft	Pattern-based music workstation	Muzička radna stanica zasnovana na obrascima
+notecraft	Notes, notebooks and canvas pages	Bilješke, sveske i stranice platna
 
 # Version pinning, desktop shortcuts and the MCP setting.
 	Lobby Suite can't install version {version} over this copy.	Lobby Suite ne može instalirati verziju {version} preko ove kopije.

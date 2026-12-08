@@ -199,10 +199,10 @@ impl LauncherUi {
                 }
                 // The controls reserve their actual widths before the secondary text gets space.
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    if ui.available_width() >= 17.0 + widgets::hud_galley(ui, "Suite", t.muted).size().x {
+                    if ui.available_width() >= 17.0 + widgets::hud_galley(ui, "Suite by Soflution", t.muted).size().x {
                         widgets::rule(ui, h);
                         ui.add_space(16.0);
-                        widgets::hud(ui, "Suite", t.muted);
+                        widgets::hud(ui, "Suite by Soflution", t.muted);
                     }
                 });
             });
@@ -577,7 +577,7 @@ impl LauncherUi {
         // they sit on top of it and keep their clicks.
         if AppDetails::by_id(id).is_some() {
             let open = ui.interact(rect, ui.scope_id().with(("card-open", id)), Sense::click());
-            open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, fmt(tl!("{name} details"), &[("name", app.name)])));
+            open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, fmt(tl!("{name} details"), &[("name", app.display_name)])));
             if open.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                 self.detail = Some(id.to_string());
             }
@@ -634,7 +634,7 @@ impl LauncherUi {
             // The slot is as tall as the text beside it when that is taller, so the two share a centre.
             let block = lines_height(ui, &[&name, &tagline], GAP);
             let (slot, icon_response) = ui.allocate_exact_size(vec2(ICON, block.max(ICON)), Sense::hover());
-            icon_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, fmt(tl!("{name} icon"), &[("name", app.name)])));
+            icon_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, fmt(tl!("{name} icon"), &[("name", app.display_name)])));
             // The icon rises a little on hover, over a soft drop shadow (the site's only shadow).
             let icon_rect = Rect::from_center_size(slot.center(), vec2(ICON, ICON)).translate(vec2(0.0, -4.0 * lift));
             ui.painter().add(
@@ -886,7 +886,7 @@ impl LauncherUi {
         // Clicking the app's cell opens its page (the content is added after, so it wins any hit).
         if AppDetails::by_id(id).is_some() {
             let open = ui.interact(row_rect, ui.scope_id().with(("row-open", id)), Sense::click());
-            open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, fmt(tl!("{name} details"), &[("name", entry.app.name)])));
+            open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, fmt(tl!("{name} details"), &[("name", entry.app.display_name)])));
             if open.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                 self.detail = Some(id.to_string());
             }
@@ -1115,7 +1115,7 @@ impl LauncherUi {
         let id = entry.app.id;
         let pinned = self.settings.is_pinned(id);
         let tip =
-            if pinned { fmt(tl!("Unpin {name}"), &[("name", entry.app.name)]) } else { fmt(tl!("Pin {name} to top"), &[("name", entry.app.name)]) };
+            if pinned { fmt(tl!("Unpin {name}"), &[("name", entry.app.display_name)]) } else { fmt(tl!("Pin {name} to top"), &[("name", entry.app.display_name)]) };
         if widgets::pin_button(ui, pinned, &tip).clicked() {
             if pinned {
                 self.settings.unpin_app(id);
@@ -1131,7 +1131,7 @@ impl LauncherUi {
 
     /// Drag handle that reorders this pinned app among the other pinned apps.
     fn pin_grip(&mut self, ui: &mut Ui, entry: &AppEntry) {
-        let tip = fmt(tl!("Reorder {name}"), &[("name", entry.app.name)]);
+        let tip = fmt(tl!("Reorder {name}"), &[("name", entry.app.display_name)]);
         let resp = widgets::grip_button(ui, &tip);
         // Only latch on drag start: after a reorder, the same egui widget id can sit on a
         // different app's row, and `dragged()` would steal `pin_dragging` mid-gesture.
@@ -1404,7 +1404,7 @@ impl LauncherUi {
         let id = entry.app.id.to_string();
         let manage = self.caps.manage_apps;
         let reveal = self.caps.reveal_label;
-        widgets::more_menu(ui, entry.app.name, |ui| {
+        widgets::more_menu(ui, entry.app.display_name, |ui| {
             if ui.button(tl!("Choose version")).clicked() {
                 self.open_versions(&id);
                 ui.close();

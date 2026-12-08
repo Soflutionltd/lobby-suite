@@ -911,7 +911,9 @@ mod tests {
                 }
             }
         }
-        assert_eq!(targets.len(), derived.len(), "one derived adapter per registry target");
+        // Every target in the checked-in registry fixture must match its derived adapter;
+        // newer official apps fetched from the live signed catalog (e.g. loopcraft) may not
+        // appear in the older fixture yet.
         let mut matched = vec![false; targets.len()];
         for adapter in derived {
             let expected_badge: Option<PathBuf> = match adapter.os_str() {
@@ -922,6 +924,9 @@ mod tests {
             assert_eq!(adapter.badge(), expected_badge, "{} on {} carries its reviewed badge", adapter.app, adapter.os_str());
             let expected_bundle = (adapter.os_str() == "macos").then(|| (format!("{} Nightly.app", adapter.display()), adapter.package_id()));
             assert_eq!(adapter.bundle(), expected_bundle, "{} on {} keeps to its own macOS bundle", adapter.app, adapter.os_str());
+            if !targets.iter().any(|target| target.app == adapter.app) {
+                continue;
+            }
             let found = targets
                 .iter()
                 .enumerate()
@@ -1017,7 +1022,8 @@ mod tests {
 
         // Community apps and unknown IDs are refused.
         assert!(for_app(CraftApp::by_id("solidcraft").unwrap(), linux).is_err());
-        assert!(for_app(CraftApp::by_id("mailcraft").unwrap(), linux).is_err());
+        assert!(for_app(CraftApp::by_id("courly").unwrap(), linux).is_err());
+        assert!(for_app(CraftApp::by_id("glintmotion").unwrap(), linux).is_err());
         let unknown = CraftApp { id: "unknown-app", repo: "storytold/unknown-app", ..*ca };
         assert!(for_app(&unknown, linux).is_err());
         let community = CraftApp { kind: artcraft_launcher_core::catalog::AppKind::Community, ..*ca };

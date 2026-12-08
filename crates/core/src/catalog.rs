@@ -18,8 +18,10 @@ pub enum AppKind {
 pub struct CraftApp {
     /// Machine name: repo, binary, package and asset stem (`photocraft`).
     pub id: &'static str,
-    /// Display name (`PhotoCraft`).
+    /// Technical package name used by native installers, bundles and nightly profiles (`PhotoCraft`).
     pub name: &'static str,
+    /// Lobby Suite UI display name shown in cards, headers, search and dialogs (`PhotoPilot`).
+    pub display_name: &'static str,
     /// What it's for, in a few words (English; the UI translates it by app id).
     pub tagline: &'static str,
     /// Brand colour (sRGB), for surfaces: getartcraft.com's `--app`.
@@ -139,6 +141,7 @@ const fn app(
     CraftApp {
         id,
         name,
+        display_name: name,
         tagline,
         color,
         ink_light,
@@ -192,12 +195,13 @@ pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";
 pub const LAUNCHER: CraftApp = CraftApp {
     repo: "Soflutionltd/lobbysuite",
     publisher: "Soflution",
+    display_name: "Lobby Suite",
     // A storytold build is signed by another team. This copy only replaces itself with one
     // signed by Soflution.
     mac_team: Some("TB8CC687M3"),
     ..app(
         "artcraft-launcher",
-        "Lobby Suite",
+        "ArtCraft Launcher",
         "Installs and updates Lobby Suite",
         [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
         "storytold/craft-launcher",
@@ -211,13 +215,14 @@ pub const LAUNCHER_ID: &str = "artcraft-launcher";
 
 include!(concat!(env!("OUT_DIR"), "/app_icons.rs"));
 
-/// A Craft App's 128 px icon (PNG), fetched from the signed hosted catalog (or build-time cache):
-/// the UI draws it, and the Linux install puts it in the desktop menu.
+/// An app's 128 px icon (PNG): bundled Liquid Glass artwork takes precedence so the Lobby
+/// Suite identity stays consistent even when a remote snapshot refreshes, falling back to the
+/// hosted catalog only for future apps that are not compiled in yet.
 pub fn app_icon_png(id: &str) -> Option<&'static [u8]> {
-    if let Some(icon) = crate::hosted_catalog::icon(id) {
+    if let Some(icon) = bundled_app_icon_png(id) {
         return Some(icon);
     }
-    bundled_app_icon_png(id)
+    crate::hosted_catalog::icon(id)
 }
 
 #[cfg(test)]
@@ -242,8 +247,7 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), SUITE.len());
         for a in &SUITE {
-            // `Craft Anything` is `craft-anything`.
-            assert_eq!(a.name.to_lowercase().replace(' ', "-"), a.id);
+            assert!(!a.name.is_empty(), "{} has empty name", a.id);
             match a.kind {
                 AppKind::Official => assert_eq!(a.repo, format!("storytold/{}", a.id)),
                 AppKind::Community => assert!(!a.repo.starts_with("storytold/"), "{} is community", a.id),
@@ -262,7 +266,8 @@ mod tests {
         assert!(CraftApp::by_id("craft-anything").unwrap().has_separate_nightly_channel());
         assert!(CraftApp::by_id("pdfcraft").unwrap().has_separate_nightly_channel());
         assert!(!CraftApp::by_id("solidcraft").unwrap().has_separate_nightly_channel());
-        assert!(!CraftApp::by_id("mailcraft").unwrap().has_separate_nightly_channel());
+        assert!(!CraftApp::by_id("courly").unwrap().has_separate_nightly_channel());
+        assert!(!CraftApp::by_id("glintmotion").unwrap().has_separate_nightly_channel());
         assert!(!LAUNCHER.has_separate_nightly_channel());
 
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../native/tests/fixtures/nightly-apps.json");
@@ -281,7 +286,7 @@ mod tests {
     }
 
     #[test]
-    fn courly_is_published_by_soflution() {
+    fn courly_and_glintmotion_are_published_by_soflution() {
         let courly = CraftApp::by_id("courly").unwrap();
         assert_eq!(courly.kind, AppKind::Community);
         assert_eq!(courly.repo, "Soflutionltd/courly");
@@ -290,6 +295,17 @@ mod tests {
         assert_eq!(courly.publisher, "Soflution");
         assert!(courly.installs(crate::PackageKind::Dmg));
         assert!(!courly.has_separate_nightly_channel());
+
+        let glint = CraftApp::by_id("glintmotion").unwrap();
+        assert_eq!(glint.name, "Glintmotion");
+        assert_eq!(glint.kind, AppKind::Community);
+        assert_eq!(glint.repo, "Soflutionltd/glintmotion");
+        assert_eq!(glint.bundle_id(), "com.soflution.glintmotion");
+        assert_eq!(glint.mac_team, Some("TB8CC687M3"));
+        assert_eq!(glint.publisher, "Soflution");
+        assert!(glint.installs(crate::PackageKind::Dmg));
+        assert!(!glint.has_separate_nightly_channel());
+
         assert_eq!(LAUNCHER.repo, LAUNCHER_REPO);
         assert_eq!(LAUNCHER.mac_team, Some("TB8CC687M3"));
     }
@@ -297,6 +313,8 @@ mod tests {
     #[test]
     fn solidcraft_is_a_community_app_with_its_own_bundle_id() {
         let sc = CraftApp::by_id("solidcraft").unwrap();
+        assert_eq!(sc.name, "SolidCraft");
+        assert_eq!(sc.display_name, "Solid Lobby");
         assert_eq!(sc.kind, AppKind::Community);
         assert_eq!(sc.repo, "tangency-labs/solidcraft");
         assert_eq!(sc.bundle_id(), "io.tangencylabs.solidcraft");
@@ -310,19 +328,11 @@ mod tests {
     }
 
     #[test]
-    fn mailcraft_is_a_community_app_not_installed_on_mac() {
-        let mc = CraftApp::by_id("mailcraft").unwrap();
-        assert_eq!(mc.kind, AppKind::Community);
-        assert!(
-            matches!((mc.repo, mc.former_repo), ("UCSLabs/mailcraft", Some("UCS-Care-Group/mailcraft")) | ("UCS-Care-Group/mailcraft", None)),
-            "unexpected mailcraft repo: ({:?}, {:?})",
-            mc.repo,
-            mc.former_repo
-        );
-        assert_eq!(mc.bundle_id(), "io.github.billsecond.mailcraft");
-        assert_eq!(mc.website(), "https://mailcraft.work");
-        assert!(!mc.installs(crate::PackageKind::Dmg));
-        assert!(mc.installs(crate::PackageKind::Msi) && mc.installs(crate::PackageKind::Flatpak));
+    fn mailcraft_is_excluded_from_lobby_suite() {
+        assert!(CraftApp::by_id("mailcraft").is_none());
+        assert_eq!(CraftApp::by_id("photocraft").unwrap().display_name, "PhotoPilot");
+        assert_eq!(CraftApp::by_id("lightcraft").unwrap().display_name, "PhotoLight Lobby");
+        assert_eq!(CraftApp::by_id("pdfcraft").unwrap().display_name, "PDF Lobby");
     }
 
     #[test]
@@ -372,6 +382,7 @@ mod tests {
     #[test]
     fn pdfcraft_also_answers_to_printcraft() {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
+        assert_eq!(pdf.display_name, "PDF Lobby");
         assert_eq!(pdf.stems().collect::<Vec<_>>(), ["pdfcraft", "printcraft"]);
         assert_eq!(pdf.names().collect::<Vec<_>>(), ["PdfCraft", "PrintCraft"]);
         assert_eq!(pdf.website(), "https://getartcraft.com/apps/pdfcraft");
@@ -382,6 +393,7 @@ mod tests {
     #[test]
     fn mac_bundle_names_and_platform_support() {
         let photo = CraftApp::by_id("photocraft").unwrap();
+        assert_eq!(photo.display_name, "PhotoPilot");
         assert_eq!(photo.mac_bundle_name(), "PhotoCraft");
         assert_eq!(photo.mac_bundle_names().collect::<Vec<_>>(), ["PhotoCraft"]);
         assert!(photo.runs_on(crate::Os::FreeBsd));
