@@ -1359,6 +1359,7 @@ impl LauncherUi {
             theme::apply(&ctx, self.settings.theme);
             self.applied_theme = Some(self.settings.theme);
         }
+        crate::density::apply(ui, self.settings.compact_density);
         let now = ctx.input(|i| i.time);
         if now >= self.motion_recheck {
             self.reduce_motion = host.reduce_motion();
@@ -1508,7 +1509,10 @@ impl LauncherUi {
     }
 
     pub(crate) fn extensions_toolbar(&mut self, ui: &mut egui::Ui) {
+        // Hiding the featured stage is a saved setting: the page holds it only while it draws.
+        self.extensions.featured_hidden = self.settings.hide_featured_extensions;
         self.extensions.toolbar(ui);
+        self.settings.hide_featured_extensions = self.extensions.featured_hidden;
     }
 
     pub(crate) fn extensions_body(&mut self, ui: &mut egui::Ui) {
