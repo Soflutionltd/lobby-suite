@@ -251,8 +251,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     // Installer artwork uses the same verified catalog order, with no hard-coded app list.
     let installer_apps = kept_apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
     fs::write(out.join("installer-apps.txt"), installer_apps)?;
-    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", kept_apps.len() + 2);
-    // Courly and Glintmotion are Soflution apps compiled alongside the suite.
+    let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", kept_apps.len() + 3);
+    // Courly, Glintmotion and LocalVault are Soflution apps compiled alongside the suite.
     writeln!(
         apps,
         "CraftApp {{ id: \"courly\", name: \"Courly\", display_name: \"Courly\", tagline: \"Mail and calendar\", color: [12, 127, 125], ink_light: [12, 127, 125], ink_dark: [22, 179, 176], repo: \"Soflutionltd/courly\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.mail\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/courly\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
@@ -261,9 +261,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         apps,
         "CraftApp {{ id: \"glintmotion\", name: \"Glintmotion\", display_name: \"Glintmotion\", tagline: \"Motion design studio\", color: [37, 150, 255], ink_light: [24, 118, 210], ink_dark: [96, 184, 255], repo: \"Soflutionltd/glintmotion\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.soflution.glintmotion\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/glintmotion\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
     )?;
+    writeln!(
+        apps,
+        "CraftApp {{ id: \"localvault\", name: \"LocalVault\", display_name: \"LocalVault\", tagline: \"Password manager\", color: [216, 198, 160], ink_light: [122, 97, 50], ink_dark: [228, 211, 174], repo: \"Soflutionltd/localvault\", former_repo: None, former_ids: &[], former_names: &[], kind: AppKind::Community, publisher: \"Soflution\", msi_publisher: None, bundle: Some(\"com.localvault.desktop\"), former_bundles: &[], site: Some(\"https://github.com/Soflutionltd/localvault\"), mac_team: Some(\"TB8CC687M3\"), mac_bundle_name: None }},"
+    )?;
     fs::write(out_icons.join("courly.png"), include_bytes!("assets/courly-128.png"))?;
     fs::write(out_icons.join("glintmotion.png"), include_bytes!("assets/app-icons/glintmotion.png"))?;
-    let count = kept_apps.iter().filter(|a| a.details.is_some()).count() + 2;
+    fs::write(out_icons.join("localvault.png"), include_bytes!("assets/app-icons/localvault.png"))?;
+    let count = kept_apps.iter().filter(|a| a.details.is_some()).count() + 3;
     let mut details = format!("pub const DETAILS: [AppDetails; {count}] = [\n");
     writeln!(
         details,
@@ -273,9 +278,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         details,
         "AppDetails {{ id: \"glintmotion\", headline: \"Motion design in HTML with a fast local export engine\", about: \"Glintmotion is Soflution's motion design studio for creating animated videos, product demos and graphics with code and AI.\\n\\nPreview smoothly in real time and render crisp local exports without cloud queues or render limits.\", platforms: \"macOS\", features: &[feature(\"HTML & CSS motion\", \"Animate compositions with precision keyframes, typography and shaders.\"), feature(\"Fast local rendering\", \"Export production-ready videos directly on your machine with bundled FFmpeg.\"), feature(\"AI-ready workflow\", \"Generate, iterate and refine scenes collaboratively with built-in tooling.\")], shots: &[] }},"
     )?;
+    writeln!(
+        details,
+        "AppDetails {{ id: \"localvault\", headline: \"Local-first password manager and passkey vault\", about: \"LocalVault is Soflution's encrypted desktop password manager with zero vendor lock-in.\\n\\nKeep passwords, passkeys, TOTP codes and notes encrypted locally with Argon2id + AES-256-GCM, optional cloud drive sync and browser autofill.\", platforms: \"macOS\", features: &[feature(\"Local-first encryption\", \"Your vault stays encrypted on your device with Argon2id and AES-256-GCM.\"), feature(\"Passwords, TOTP & passkeys\", \"Generate strong credentials, 2FA codes and passkeys with browser autofill.\"), feature(\"Own-cloud sync\", \"Sync encrypted vaults across devices through your own cloud drive.\")], shots: &[] }},"
+    )?;
     let mut icons = String::from("fn bundled_app_icon_png(id: &str) -> Option<&'static [u8]> {\n    Some(match id {\n");
     writeln!(icons, "        \"courly\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/courly.png\")),")?;
     writeln!(icons, "        \"glintmotion\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/glintmotion.png\")),")?;
+    writeln!(icons, "        \"localvault\" => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/localvault.png\")),")?;
 
     let local_icons_dir = Path::new("assets/app-icons");
     for app in kept_apps {

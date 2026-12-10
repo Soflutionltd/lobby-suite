@@ -388,9 +388,10 @@ mod tests {
     #[test]
     fn website_fixture_verifies_with_the_actual_pinned_public_key() {
         let catalog = VerifiedCatalog::verify(WEBSITE, SIGNATURE).unwrap();
-        assert_eq!(SUITE.len(), catalog.records.len() + 2);
+        assert_eq!(SUITE.len(), catalog.records.len() + 3);
         assert!(SUITE.iter().any(|app| app.id == "courly"));
         assert!(SUITE.iter().any(|app| app.id == "glintmotion"));
+        assert!(SUITE.iter().any(|app| app.id == "localvault"));
         assert!(!SUITE.iter().any(|app| app.id == "mailcraft"));
         assert!(!catalog.records.iter().any(|r| r.id == "mailcraft"));
         assert_eq!(catalog.rejected_entries, 0);

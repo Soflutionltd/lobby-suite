@@ -2255,7 +2255,7 @@ fn table_view_and_light_theme() {
 /// Pin floats an app above Name sort; reorder via settings is reflected; Hide clears the pin.
 fn pinning_an_app_keeps_it_on_top_until_unpinned() {
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
-    h.set_size(egui::vec2(1180.0, 1400.0));
+    h.set_size(egui::vec2(1180.0, 1500.0));
     h.run_steps(6);
     // Name sort would put CAD Lobby before PhotoPilot; a pin must still win.
     h.state_mut().as_mut().unwrap().settings.sort = artcraft_launcher_ui_egui::settings::SortKey::Name;

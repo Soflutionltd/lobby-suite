@@ -1024,6 +1024,7 @@ mod tests {
         assert!(for_app(CraftApp::by_id("solidcraft").unwrap(), linux).is_err());
         assert!(for_app(CraftApp::by_id("courly").unwrap(), linux).is_err());
         assert!(for_app(CraftApp::by_id("glintmotion").unwrap(), linux).is_err());
+        assert!(for_app(CraftApp::by_id("localvault").unwrap(), linux).is_err());
         let unknown = CraftApp { id: "unknown-app", repo: "storytold/unknown-app", ..*ca };
         assert!(for_app(&unknown, linux).is_err());
         let community = CraftApp { kind: artcraft_launcher_core::catalog::AppKind::Community, ..*ca };

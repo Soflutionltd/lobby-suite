@@ -268,6 +268,7 @@ mod tests {
         assert!(!CraftApp::by_id("solidcraft").unwrap().has_separate_nightly_channel());
         assert!(!CraftApp::by_id("courly").unwrap().has_separate_nightly_channel());
         assert!(!CraftApp::by_id("glintmotion").unwrap().has_separate_nightly_channel());
+        assert!(!CraftApp::by_id("localvault").unwrap().has_separate_nightly_channel());
         assert!(!LAUNCHER.has_separate_nightly_channel());
 
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../native/tests/fixtures/nightly-apps.json");
@@ -305,6 +306,16 @@ mod tests {
         assert_eq!(glint.publisher, "Soflution");
         assert!(glint.installs(crate::PackageKind::Dmg));
         assert!(!glint.has_separate_nightly_channel());
+
+        let vault = CraftApp::by_id("localvault").unwrap();
+        assert_eq!(vault.name, "LocalVault");
+        assert_eq!(vault.kind, AppKind::Community);
+        assert_eq!(vault.repo, "Soflutionltd/localvault");
+        assert_eq!(vault.bundle_id(), "com.localvault.desktop");
+        assert_eq!(vault.mac_team, Some("TB8CC687M3"));
+        assert_eq!(vault.publisher, "Soflution");
+        assert!(vault.installs(crate::PackageKind::Dmg));
+        assert!(!vault.has_separate_nightly_channel());
 
         assert_eq!(LAUNCHER.repo, LAUNCHER_REPO);
         assert_eq!(LAUNCHER.mac_team, Some("TB8CC687M3"));
