@@ -1,0 +1,24 @@
+[package]
+name = "craft-ai-mcp"
+description = "One MCP server for every installed Craft app: four tools that find and run each app's own MCP tools."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+publish = false
+
+[[bin]]
+name = "craft-ai-mcp"
+path = "src/main.rs"
+
+[dependencies]
+craft-ai-agents = { path = "../craft-ai-agents" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

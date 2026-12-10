@@ -1179,22 +1179,22 @@ dependencies = [
 [[package]]
 name = "craft-ai-agents"
 version = "0.1.0"
-source = "git+https://github.com/Soflutionltd/craft-ai-integrations?rev=9b5a9c3beb98db24f140fe040e9db87fedf40f78#9b5a9c3beb98db24f140fe040e9db87fedf40f78"
 dependencies = [
  "dirs 7.0.0",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
 name = "craft-ai-mcp"
 version = "0.1.0"
-source = "git+https://github.com/Soflutionltd/craft-ai-integrations?rev=9b5a9c3beb98db24f140fe040e9db87fedf40f78#9b5a9c3beb98db24f140fe040e9db87fedf40f78"
 dependencies = [
  "craft-ai-agents",
  "dirs 7.0.0",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
