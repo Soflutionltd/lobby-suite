@@ -233,8 +233,8 @@ impl LauncherUi {
         let choices = header_page_choices(nightly_visible, self.flags.extensions);
         let tab_sizes = header_page_sizes(&choices, nightly_visible, wide_desktop);
         let tabs_w = header_pages_width(ui, &choices, &tab_sizes);
-        let logo_h = 16.5;
-        let logo = vec2(logo_h * crate::icons::ARTCRAFT_LOGO_ASPECT, logo_h);
+        let logo_style = self.settings.logo;
+        let logo = crate::brand::size(logo_style, false);
         let side_pad = if bar == TitleBar::MacOs {
             8.0
         } else if width >= 1024.0 {
@@ -269,19 +269,16 @@ impl LauncherUi {
             // The ArtCraft wordmark (or compact mark when narrow) in its own clickable home cell.
             let (cell, _) = ui.allocate_exact_size(vec2(brand_w, h), Sense::hover());
             let logo_rect = if compact_brand {
-                let rect = Rect::from_center_size(cell.center(), vec2(28.0, 28.0));
-                egui::Image::new(crate::icons::artcraft_mark()).alt_text(tl!("ArtCraft")).paint_at(ui, rect);
-                rect
+                Rect::from_center_size(cell.center(), crate::brand::size(logo_style, true))
             } else {
                 let logo_center = if wide_desktop {
                     egui::pos2(cell.left() + 40.0 + logo.x / 2.0, cell.center().y)
                 } else {
                     egui::pos2(cell.left() + side_pad + logo.x / 2.0, cell.center().y)
                 };
-                let rect = Rect::from_center_size(logo_center, logo);
-                egui::Image::new(crate::icons::artcraft_logo(t.dark)).alt_text(tl!("ArtCraft")).paint_at(ui, rect);
-                rect
+                Rect::from_center_size(logo_center, logo)
             };
+            crate::brand::paint(ui, logo_style, compact_brand, logo_rect, &t);
             let home = ui.interact(cell, ui.scope_id().with("brand-home"), Sense::click());
             home.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("ArtCraft")));
             if home.has_focus() {
@@ -1332,6 +1329,9 @@ impl LauncherUi {
                     (Some(total), Some((size, tip))) => (format!("{total} · {size}"), Some(tip)),
                     (None, Some((size, tip))) => (size, Some(tip)),
                     (Some(total), None) => (total, None),
+                    (None, None) if status == AppStatus::Unavailable && matches!(self.primary_action(&entry, &status), Primary::Download(_)) => {
+                        (String::new(), None)
+                    }
                     (None, None) if status != AppStatus::Available => (model::entry_status_text(&entry, &status, self.caps.manage_apps).0, None),
                     (None, None) => (String::new(), None),
                 };
@@ -1720,8 +1720,8 @@ impl LauncherUi {
             return Primary::Unavailable(tl!("Nightly only"));
         }
         if !self.caps.manage_apps {
-            let platform = self.platform;
-            let url = entry.release().zip(platform).and_then(|(r, p)| {
+            let url = entry.release().and_then(|r| {
+                let Some(p) = self.platform else { return self.backend.manual_download_page(r) };
                 let stems: Vec<&str> = entry.app.stems().collect();
                 pick_asset(r, &stems, p, p.download_kinds()).map(|(a, _)| a.url.clone())
             });
