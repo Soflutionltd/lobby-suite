@@ -142,7 +142,7 @@ fn panel(ui: &mut Ui, list: &[Notice], new: &std::collections::BTreeSet<String>,
 }
 
 /// The unread count on the bell's top-right corner: accent square, mono digits, "9+" above nine.
-fn count_badge(ui: &Ui, cell: Rect, unread: usize) {
+pub(crate) fn count_badge(ui: &Ui, cell: Rect, unread: usize) {
     let t = Tokens::get(ui.ctx());
     let text = if unread > 9 { "9+".to_owned() } else { unread.to_string() };
     // Near-black digits in both themes: white on the accent is under 4.5:1.

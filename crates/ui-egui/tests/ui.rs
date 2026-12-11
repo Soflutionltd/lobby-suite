@@ -3320,6 +3320,92 @@ fn automatic_updates_are_disabled_by_default() {
 }
 
 #[test]
+/// When an automatic background update hits an actively running app, Lobby Suite suppresses the
+/// red error toast and defers the update to retry silently once the app closes.
+fn auto_update_defers_silently_when_app_is_running() {
+    struct ScriptedFake {
+        inner: Fake,
+        extra: Rc<RefCell<Vec<Event>>>,
+    }
+    impl Backend for ScriptedFake {
+        fn send(&mut self, command: Command) {
+            self.inner.send(command);
+        }
+        fn poll(&mut self) -> Vec<Event> {
+            let mut out = self.inner.poll();
+            out.append(&mut *self.extra.borrow_mut());
+            out
+        }
+        fn capabilities(&self) -> Capabilities {
+            self.inner.capabilities()
+        }
+        fn platform(&self) -> Option<Platform> {
+            self.inner.platform()
+        }
+        fn now(&self) -> i64 {
+            self.inner.now()
+        }
+        fn download_size(&self, app: &str) -> Option<(artcraft_launcher_core::PackageKind, u64)> {
+            self.inner.download_size(app)
+        }
+    }
+
+    let extra = Rc::new(RefCell::new(Vec::new()));
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let mut backend = Some(ScriptedFake {
+        inner: Fake {
+            events: events(),
+            sent: sent.clone(),
+            manage: true,
+            pictures: Rc::default(),
+            asked: Vec::new(),
+            downloads: Default::default(),
+            clock: Rc::new(Cell::new(NOW)),
+        },
+        extra: extra.clone(),
+    });
+    let mut h = test_harness_builder(egui::Theme::Dark).with_size(egui::vec2(1180.0, 1200.0)).build_ui_state(
+        move |ui, state: &mut Option<LauncherUi>| {
+            if state.is_none()
+                && let Some(b) = backend.take()
+            {
+                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: false, ..Settings::default() }));
+            }
+            if let Some(l) = state.as_mut() {
+                l.logic(&ui.ctx().clone(), &mut NoHost);
+                l.ui(ui, &mut NoHost);
+            }
+        },
+        None,
+    );
+    h.run_steps(4);
+    let initial_installs = sent.borrow().iter().filter(|c| matches!(c, Command::Install { app } if app == "photocraft")).count();
+    assert_eq!(initial_installs, 1, "first auto-update pass should queue photocraft once");
+
+    extra.borrow_mut().push(Event::JobFinished {
+        app: "photocraft".into(),
+        result: Err("PhotoCraft is running. Quit it, then try again.".into()),
+    });
+    h.run_steps(3);
+    assert!(
+        h.query_by_label_contains("Quit it, then try again").is_none(),
+        "an automatic background update must not spam an error toast while the user works"
+    );
+    assert_eq!(
+        h.state().as_ref().unwrap().deferred_update_count(),
+        1,
+        "photocraft should be queued for silent retry once closed"
+    );
+
+    // Advance the UI clock past the 60s silent retry delay and verify Lobby Suite retries cleanly.
+    let next_time = h.ctx.input(|i| i.time) + 65.0;
+    h.input_mut().time = Some(next_time);
+    h.run_steps(2);
+    let retried_installs = sent.borrow().iter().filter(|c| matches!(c, Command::Install { app } if app == "photocraft")).count();
+    assert_eq!(retried_installs, 2, "deferred update should retry automatically after the quiet interval");
+}
+
+#[test]
 /// The footer names the release origins actually in use, adding GitHub only when some release
 /// came from there.
 fn the_footer_names_the_services_behind_what_is_on_screen() {

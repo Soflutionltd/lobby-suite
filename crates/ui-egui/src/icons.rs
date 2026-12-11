@@ -87,6 +87,11 @@ pub fn bell() -> ImageSource<'static> {
     egui::include_image!("../../../assets/ui-icons/bell.svg")
 }
 
+/// The header's update cloud icon (Lucide, white, for tinting).
+pub fn cloud_download() -> ImageSource<'static> {
+    egui::include_image!("../../../assets/ui-icons/cloud-download.svg")
+}
+
 /// The Lobby Suite "L" monogram, used in Settings and launcher update dialogs.
 pub fn lobby_suite_mark() -> ImageSource<'static> {
     egui::include_image!("../../../docs/brand/lobby-suite-mark.png")

@@ -249,6 +249,15 @@ pub struct LauncherUi {
     /// Versions of apps or the launcher already queued for auto-update during this session,
     /// preventing repeated install loops if an update fails or is in progress.
     pub(crate) auto_update_attempted: std::collections::BTreeSet<(String, String)>,
+    /// App IDs whose currently running install job was queued automatically by `trigger_auto_updates`.
+    auto_update_in_flight: std::collections::BTreeSet<String>,
+    /// Apps whose automatic update was deferred because the app was actively running; retried
+    /// silently once the user closes the app instead of showing an error toast.
+    pub(crate) deferred_running_updates: std::collections::BTreeSet<(String, String)>,
+    /// Monotonic UI clock (`ctx.input(|i| i.time)`) of the last frame.
+    last_frame_time: f64,
+    /// Next UI clock time at which `deferred_running_updates` should be retried silently.
+    next_deferred_retry_at: Option<f64>,
     /// The URL or deep link to open when Discord is clicked.
     pub(crate) discord_url: &'static str,
     pub(crate) page: Page,
@@ -365,6 +374,10 @@ impl LauncherUi {
             last_detect: 0,
             was_focused: true,
             auto_update_attempted: std::collections::BTreeSet::new(),
+            auto_update_in_flight: std::collections::BTreeSet::new(),
+            deferred_running_updates: std::collections::BTreeSet::new(),
+            last_frame_time: 0.0,
+            next_deferred_retry_at: None,
             discord_url: artcraft_launcher_core::catalog::DISCORD_URL,
             page: Page::Apps,
             #[cfg(not(target_arch = "wasm32"))]
@@ -437,6 +450,11 @@ impl LauncherUi {
         self.entries.iter().filter(|e| self.in_filter(e, Filter::Updates)).count()
     }
 
+    /// Number of automatic updates currently deferred because the target app was actively running.
+    pub fn deferred_update_count(&self) -> usize {
+        self.deferred_running_updates.len()
+    }
+
     /// Something is downloading or installing, the launcher's own update included: quitting now
     /// would cut it short.
     pub fn busy(&self) -> bool {
@@ -446,6 +464,8 @@ impl LauncherUi {
     /// Looks for updates now (the tray's "Check for Updates").
     pub fn check_now(&mut self) {
         self.auto_update_attempted.clear();
+        self.deferred_running_updates.clear();
+        self.next_deferred_retry_at = None;
         self.backend.send(Command::CheckForUpdates { force: true });
         self.backend.send(Command::Detect);
         self.last_detect = self.backend.now();
@@ -853,8 +873,12 @@ impl LauncherUi {
         if !matches!(&result, Err(e) if is_paused(e)) {
             self.chosen_installs.remove(&app);
         }
+        let was_auto = self.auto_update_in_flight.remove(&app);
         match result {
-            Ok(msg) => self.toast(msg, false),
+            Ok(msg) => {
+                self.deferred_running_updates.retain(|(id, _)| *id != app);
+                self.toast(msg, false);
+            }
             // The paused card says it all.
             Err(e) if e == PAUSED => {}
             Err(e) if e == CANCELLED && launcher => self.toast(tl!("Update cancelled"), false),
@@ -868,6 +892,16 @@ impl LauncherUi {
                 self.toast(tl!("Install cancelled. The download is kept for the next try."), false);
             }
             Err(e) if e == INSTALL_CANCELLED => self.toast(tl!("Install cancelled"), false),
+            // When an automatic background update hits an app the user is actively working in,
+            // never interrupt them or spam an error toast: defer silently and retry once closed.
+            Err(e) if was_auto && self.settings.auto_update && e.ends_with("is running. Quit it, then try again.") => {
+                let version = self.entry(&app).and_then(|entry| entry.latest_label()).unwrap_or_default();
+                self.auto_update_attempted.retain(|(id, _)| *id != app);
+                if !version.is_empty() {
+                    self.deferred_running_updates.insert((app, version));
+                    self.next_deferred_retry_at = Some(self.last_frame_time + 60.0);
+                }
+            }
             // The Replace dialog, or the question about going back, says it all.
             Err(_) if matches!(&self.dialog, Some(Dialog::Replace { app: a, .. } | Dialog::GoBackFallback { app: a, .. }) if *a == app) => {}
             Err(e) => self.toast(e, true),
@@ -953,19 +987,26 @@ impl LauncherUi {
             .filter(|e| self.in_filter(e, Filter::Updates) && e.job.is_none() && !e.ready)
             .filter_map(|e| {
                 let v = e.latest_label()?;
-                if self.auto_update_attempted.contains(&(e.app.id.to_string(), v.clone())) { None } else { Some((e.app.id.to_string(), v)) }
+                let key = (e.app.id.to_string(), v.clone());
+                if self.auto_update_attempted.contains(&key) || self.deferred_running_updates.contains(&key) {
+                    None
+                } else {
+                    Some((e.app.id.to_string(), v))
+                }
             })
             .collect();
         if self.settings.updates_batched() && !to_update.is_empty() {
             log::info!("auto-update: queuing {} updates together behind one prompt", to_update.len());
             for (id, version) in &to_update {
                 self.auto_update_attempted.insert((id.clone(), version.clone()));
+                self.auto_update_in_flight.insert(id.clone());
             }
             self.send(Command::InstallAll { apps: to_update.into_iter().map(|(id, _)| id).collect() });
         } else {
             for (id, version) in to_update {
                 log::info!("auto-update: queuing update for {id} to {version}");
                 self.auto_update_attempted.insert((id.clone(), version));
+                self.auto_update_in_flight.insert(id.clone());
                 self.send(Command::Install { app: id });
             }
         }
@@ -1069,6 +1110,26 @@ impl LauncherUi {
             self.applied_theme = Some(self.settings.theme);
         }
         let now = ctx.input(|i| i.time);
+        self.last_frame_time = now;
+        if self.settings.auto_update && !self.deferred_running_updates.is_empty() {
+            if self.next_deferred_retry_at.is_none_or(|at| now >= at) {
+                let pending = std::mem::take(&mut self.deferred_running_updates);
+                self.next_deferred_retry_at = None;
+                for (id, version) in pending {
+                    let still_outdated = self
+                        .entry(&id)
+                        .is_some_and(|e| self.in_filter(e, Filter::Updates) && e.job.is_none() && !e.ready);
+                    if still_outdated {
+                        log::info!("auto-update: retrying deferred update for {id} to {version}");
+                        self.auto_update_attempted.insert((id.clone(), version));
+                        self.auto_update_in_flight.insert(id.clone());
+                        self.send(Command::Install { app: id });
+                    }
+                }
+            } else {
+                ctx.request_repaint_after(Duration::from_secs(60));
+            }
+        }
         if now >= self.motion_recheck {
             self.reduce_motion = host.reduce_motion();
             self.motion_recheck = now + motion::RECHECK_EVERY;

@@ -191,6 +191,16 @@ impl LauncherUi {
                 if widgets::nav_icon(ui, crate::icons::settings(), tl!("Settings"), h, false).clicked() {
                     self.dialog = Some(Dialog::Settings);
                 }
+                if let Some(r) = self.launcher_update.clone() {
+                    let busy = self.launcher_job.is_some();
+                    let cloud = widgets::nav_icon(ui, crate::icons::cloud_download(), tl!("Update"), h, busy);
+                    if !busy {
+                        crate::bell::count_badge(ui, cloud.rect, 1);
+                    }
+                    if cloud.clicked() && !busy {
+                        self.dialog = Some(Dialog::LauncherUpdate(r));
+                    }
+                }
                 self.bell(ui, h);
                 if let Some(width) = channel_width {
                     ui.add_space(theme::PAD / 2.0);
