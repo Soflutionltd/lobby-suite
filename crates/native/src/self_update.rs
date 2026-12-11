@@ -228,6 +228,13 @@ mod tests {
     }
 
     #[test]
+    fn launcher_self_update_pins_soflution_team_and_repo() {
+        assert_eq!(craft_update::suite::LAUNCHER.repo, "Soflutionltd/lobbysuite");
+        assert_eq!(craft_update::suite::LAUNCHER.mac_team, Some("TB8CC687M3"));
+        assert_eq!(craft_update::suite::LAUNCHER.msi_publisher, Some("Soflution"));
+    }
+
+    #[test]
     fn a_development_build_does_not_update_itself() {
         assert_eq!(current(), None);
     }
