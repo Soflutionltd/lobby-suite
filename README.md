@@ -6,40 +6,44 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.8"><img alt="Version 0.20.8" src="https://img.shields.io/badge/release-v0.20.8-2563eb?style=flat-square&labelColor=0f172a"></a>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.9"><img alt="Version 0.20.9" src="https://img.shields.io/badge/release-v0.20.9-2563eb?style=flat-square&labelColor=0f172a"></a>
   <a href="https://github.com/Soflutionltd/lobbysuite/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/Soflutionltd/lobbysuite/total?style=flat-square&label=downloads&color=059669&labelColor=0f172a"></a>
   <img alt="macOS Universal" src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-1e293b?style=flat-square&labelColor=0f172a">
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-1e293b?style=flat-square&labelColor=0f172a">
   <a href="LICENSE-MIT"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT_OR_Apache--2.0-334155?style=flat-square&labelColor=0f172a"></a>
 </p>
 
 <p align="center">
-  <strong>One native hub for 23 creative and productivity apps.</strong><br>
+  <strong>One native hub for 24 creative and productivity apps.</strong><br>
   Install, update, and open the entire suite from a single Rust window or straight from your macOS menu bar.<br>
   Built and maintained by <a href="https://soflution.com">Soflution</a>.
 </p>
 
 ---
 
-## Download Lobby Suite `v0.20.8`
+## Download Lobby Suite `v0.20.9`
 
-Release [`v0.20.8`](https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.8) ships a single **macOS Universal** disk image (`42.8 MB`) that runs natively on both Apple Silicon and Intel Macs. Windows and Linux installers are not published yet.
+Release [`v0.20.9`](https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.20.9) ships a **macOS Universal** disk image (`44.8 MB`) that runs natively on both Apple Silicon and Intel Macs, plus a **Windows x64** MSI installer (`18.6 MB`) and portable archive (`22.9 MB`). Linux installers are not published yet.
 
 <p align="center">
-  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-apple-silicon-dark.png"><img alt="Download Lobby Suite v0.20.8 for macOS Apple Silicon (Universal DMG)" src="docs/brand/download-macos-apple-silicon-light.png" width="380"></picture></a>
-  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-intel-dark.png"><img alt="Download Lobby Suite v0.20.8 for macOS Intel (Universal DMG)" src="docs/brand/download-macos-intel-light.png" width="380"></picture></a>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-apple-silicon-dark.png"><img alt="Download Lobby Suite v0.20.9 for macOS Apple Silicon (Universal DMG)" src="docs/brand/download-macos-apple-silicon-light.png" width="380"></picture></a>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-macos-universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-macos-intel-dark.png"><img alt="Download Lobby Suite v0.20.9 for macOS Intel (Universal DMG)" src="docs/brand/download-macos-intel-light.png" width="380"></picture></a>
   <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-windows-dark.png"><img alt="Windows build is not published yet" src="docs/brand/download-windows-light.png" width="380"></picture>
+  <a href="https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-windows-x64.msi"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-windows-dark.png"><img alt="Download Lobby Suite v0.20.9 for Windows x64 (MSI)" src="docs/brand/download-windows-light.png" width="380"></picture></a>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/download-linux-dark.png"><img alt="Linux build is not published yet" src="docs/brand/download-linux-light.png" width="380"></picture>
 </p>
 
-| Platform | Release `v0.20.8` | Status |
+| Platform | Release `v0.20.9` | Status |
 | :--- | :--- | :--- |
-| **macOS Apple Silicon** (ARM64) | [`artcraft-launcher-0.20.8-macos-universal.dmg`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/artcraft-launcher-0.20.8-macos-universal.dmg) | Available · Signed & notarized |
-| **macOS Intel** (`x86_64`) | Same universal disk image (`artcraft-launcher-0.20.8-macos-universal.dmg`) | Available · Signed & notarized |
-| **Windows** (`x64` / `ARM64`) | Not published yet | Build from source |
+| **macOS Apple Silicon** (ARM64) | [`artcraft-launcher-0.20.9-macos-universal.dmg`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-macos-universal.dmg) | Available · Signed & notarized |
+| **macOS Intel** (`x86_64`) | Same universal disk image (`artcraft-launcher-0.20.9-macos-universal.dmg`) | Available · Signed & notarized |
+| **Windows** (`x64`) | [`artcraft-launcher-0.20.9-windows-x64.msi`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-windows-x64.msi) or [portable `.zip`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/artcraft-launcher-0.20.9-windows-x64-portable.zip) | Available · Not code-signed yet |
+| **Windows** (`ARM64`) | Not published yet | Build from source |
 | **Linux** (`AppImage` / `DEB` / `RPM` / `Flatpak`) | Not published yet | Build from source |
 
-> **macOS installation note:** Open the disk image and drag the app into `/Applications`. On disk, the bundle keeps the filename `ArtCraft Launcher.app` so existing installs upgrade in place without breaking paths; in the menu bar, window chrome, and `CFBundleDisplayName`, the app presents itself as **Lobby Suite**. Every release is signed with `Developer ID Application: Soflution ltd` (team `TB8CC687M3`), notarized, and stapled by Apple.
+> **macOS installation note:** Open the disk image and drag the app into `/Applications`. On disk, the bundle keeps the filename `ArtCraft Launcher.app` so existing installs upgrade in place without breaking paths; in the menu bar, window chrome, and `CFBundleDisplayName`, the app presents itself as **Lobby Suite**. Every macOS release is signed with `Developer ID Application: Soflution ltd` (team `TB8CC687M3`), notarized, and stapled by Apple.
+
+> **Windows installation note:** The Windows build does not carry a code-signing certificate yet, so SmartScreen may show an "unknown publisher" warning. Check the file against the [SHA-256 digests](#security--sha-256-verification) below before running it.
 
 ---
 
@@ -72,47 +76,48 @@ Release [`v0.20.8`](https://github.com/Soflutionltd/lobbysuite/releases/tag/v0.2
 
 ---
 
-## The Complete Suite (23 Apps)
+## The Complete Suite (24 Apps)
 
-Lobby Suite tracks **23 native apps** in one place: **Courly** (by Soflution) alongside **19 official suite apps** and **3 community apps** from the signed catalog snapshot (`7 December 2026`). Apps that do not yet have a stable release are marked honestly instead of inventing version numbers.
+Lobby Suite tracks **24 native apps** in one place: **Courly**, **LocalVault** and **Glintmotion** (by Soflution) alongside **19 official suite apps** and **2 community apps** from the signed catalog. Versions below were checked on `11 December 2026`; the hub always shows the current ones. Apps that do not yet have a stable release are marked honestly instead of inventing version numbers.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/suite-apps-dark.png">
-    <img alt="All 23 apps in Lobby Suite with their icons, descriptions, and real catalog versions" src="docs/brand/suite-apps-light.png" width="100%">
+    <img alt="All 24 apps in Lobby Suite with their icons, descriptions, and latest stable versions" src="docs/brand/suite-apps-light.png" width="100%">
   </picture>
 </p>
 
 <details>
-<summary><strong>View full catalog table with repository links and publisher details (23 apps)</strong></summary>
+<summary><strong>View full catalog table with repository links and publisher details (24 apps)</strong></summary>
 
 <br>
 
 | App | Description | Origin | Stable Version | Repository |
 | :--- | :--- | :--- | :--- | :--- |
 | **Courly** | Mail and calendar | Soflution | `0.2.26` | [`Soflutionltd/courly`](https://github.com/Soflutionltd/courly) |
-| **PhotoCraft** | Image editing | Official | `0.24.3` | [`storytold/photocraft`](https://github.com/storytold/photocraft) |
-| **VectorCraft** | Vector illustration | Official | `0.25.3` | [`storytold/vectorcraft`](https://github.com/storytold/vectorcraft) |
-| **FilmCraft** | Video editing, color and sound | Official | `0.21.1` | [`storytold/filmcraft`](https://github.com/storytold/filmcraft) |
-| **LightCraft** | Photo library and raw development | Official | `0.22.0` | [`storytold/lightcraft`](https://github.com/storytold/lightcraft) |
-| **PdfCraft** | Reading, organizing and protecting PDFs | Official | `0.23.2` | [`storytold/pdfcraft`](https://github.com/storytold/pdfcraft) |
-| **EffectCraft** | Motion graphics and visual effects | Official | `0.26.0` | [`storytold/effectcraft`](https://github.com/storytold/effectcraft) |
-| **AniCraft** | 2D vector animation | Official | `0.3.0` | [`storytold/anicraft`](https://github.com/storytold/anicraft) |
-| **DesignCraft** | Page layout and publishing | Official | `0.22.0` | [`storytold/designcraft`](https://github.com/storytold/designcraft) |
-| **FigCraft** | Interface design and prototyping | Official | `0.20.0` | [`storytold/figcraft`](https://github.com/storytold/figcraft) |
-| **WordCraft** | Writing and document design | Official | `0.20.2` | [`storytold/wordcraft`](https://github.com/storytold/wordcraft) |
-| **SoundCraft** | Recording, editing and mixing audio | Official | `0.21.0` | [`storytold/soundcraft`](https://github.com/storytold/soundcraft) |
-| **DeckCraft** | Presentations and slide shows | Official | `0.20.0` | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) |
-| **CADCraft** | Computer-aided design and drafting | Official | `0.21.0` | [`storytold/cadcraft`](https://github.com/storytold/cadcraft) |
-| **GridCraft** | Spreadsheets and data | Official | `0.20.0` | [`storytold/gridcraft`](https://github.com/storytold/gridcraft) |
-| **TextureCraft** | 3D texture painting | Official | `0.7.1` | [`storytold/texturecraft`](https://github.com/storytold/texturecraft) |
-| **MaterialCraft** | Procedural material design | Official | `0.5.0` | [`storytold/materialcraft`](https://github.com/storytold/materialcraft) |
-| **Craft Anything** | Find out how any software works, then craft your own | Official | `0.6.1` | [`storytold/craft-anything`](https://github.com/storytold/craft-anything) |
-| **SolidCraft** | Parametric 3D CAD | Community (Tangency Labs) | `0.57.0` | [`tangency-labs/solidcraft`](https://github.com/tangency-labs/solidcraft) |
-| **MailCraft** | Mail, calendar and contacts | Community (UCS Labs) | `0.16.0` | [`UCSLabs/mailcraft`](https://github.com/UCSLabs/mailcraft) |
-| **StencilCraft** | Vinyl, stencil and laser cut studio | Official | No stable release yet | [`storytold/stencilcraft`](https://github.com/storytold/stencilcraft) |
-| **LoopCraft** | Pattern-based music workstation | Official | No stable release yet | [`storytold/loopcraft`](https://github.com/storytold/loopcraft) |
-| **NoteCraft** | Notes, notebooks and canvas pages | Community (AlienTech) | No stable release yet | [`AlienTechSoftware/notecraft`](https://github.com/AlienTechSoftware/notecraft) |
+| **LocalVault** | Password manager | Soflution | `0.1.11` | [`Soflutionltd/localvault`](https://github.com/Soflutionltd/localvault) |
+| **Glintmotion** | Motion design studio | Soflution | `0.2.0` | [`Soflutionltd/glintmotion`](https://github.com/Soflutionltd/glintmotion) |
+| **PhotoPilot** | Image editing | Official | `0.24.6` | [`storytold/photocraft`](https://github.com/storytold/photocraft) |
+| **Vector Lobby** | Vector illustration | Official | `0.25.3` | [`storytold/vectorcraft`](https://github.com/storytold/vectorcraft) |
+| **Film Lobby** | Video editing, color and sound | Official | `0.21.1` | [`storytold/filmcraft`](https://github.com/storytold/filmcraft) |
+| **PhotoLight Lobby** | Photo library and raw development | Official | `0.22.0` | [`storytold/lightcraft`](https://github.com/storytold/lightcraft) |
+| **PDF Lobby** | Reading, organizing and protecting PDFs | Official | `0.23.2` | [`storytold/pdfcraft`](https://github.com/storytold/pdfcraft) |
+| **Effect Lobby** | Motion graphics and visual effects | Official | `0.26.0` | [`storytold/effectcraft`](https://github.com/storytold/effectcraft) |
+| **Ani Lobby** | 2D vector animation | Official | `0.3.0` | [`storytold/anicraft`](https://github.com/storytold/anicraft) |
+| **Design Lobby** | Page layout and publishing | Official | `0.22.0` | [`storytold/designcraft`](https://github.com/storytold/designcraft) |
+| **Fig Lobby** | Interface design and prototyping | Official | `0.20.0` | [`storytold/figcraft`](https://github.com/storytold/figcraft) |
+| **Word Lobby** | Writing and document design | Official | `0.21.0` | [`storytold/wordcraft`](https://github.com/storytold/wordcraft) |
+| **Sound Lobby** | Recording, editing and mixing audio | Official | `0.21.0` | [`storytold/soundcraft`](https://github.com/storytold/soundcraft) |
+| **Deck Lobby** | Presentations and slide shows | Official | `0.20.0` | [`storytold/deckcraft`](https://github.com/storytold/deckcraft) |
+| **CAD Lobby** | Computer-aided design and drafting | Official | `0.21.0` | [`storytold/cadcraft`](https://github.com/storytold/cadcraft) |
+| **Grid Lobby** | Spreadsheets and data | Official | `0.20.0` | [`storytold/gridcraft`](https://github.com/storytold/gridcraft) |
+| **Texture Lobby** | 3D texture painting | Official | `0.7.3` | [`storytold/texturecraft`](https://github.com/storytold/texturecraft) |
+| **Material Lobby** | Procedural material design | Official | `0.5.0` | [`storytold/materialcraft`](https://github.com/storytold/materialcraft) |
+| **Lobby Anything** | Find out how any software works, then craft your own | Official | `0.7.0` | [`storytold/craft-anything`](https://github.com/storytold/craft-anything) |
+| **Solid Lobby** | Parametric 3D CAD | Community (Tangency Labs) | `0.61.0` | [`tangency-labs/solidcraft`](https://github.com/tangency-labs/solidcraft) |
+| **Note Lobby** | Notes, notebooks and canvas pages | Community (AlienTech) | `0.0.33` | [`AlienTechSoftware/notecraft`](https://github.com/AlienTechSoftware/notecraft) |
+| **Stencil Lobby** | Vinyl, stencil and laser cut studio | Official | No stable release yet | [`storytold/stencilcraft`](https://github.com/storytold/stencilcraft) |
+| **Loop Lobby** | Pattern-based music workstation | Official | No stable release yet | [`storytold/loopcraft`](https://github.com/storytold/loopcraft) |
 
 </details>
 
@@ -120,16 +125,24 @@ Lobby Suite tracks **23 native apps** in one place: **Courly** (by Soflution) al
 
 ## Security & SHA-256 Verification
 
-Every release asset is published alongside [`SHA256SUMS.txt`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.8/SHA256SUMS.txt). You can verify the macOS universal disk image locally before opening it:
+Every release asset is published alongside [`SHA256SUMS.txt`](https://github.com/Soflutionltd/lobbysuite/releases/download/v0.20.9/SHA256SUMS.txt). Verify your download locally before opening it:
 
 ```sh
-shasum -a 256 artcraft-launcher-0.20.8-macos-universal.dmg
+# macOS
+shasum -a 256 artcraft-launcher-0.20.9-macos-universal.dmg
 ```
 
-Expected digest for `v0.20.8`:
+```powershell
+# Windows
+Get-FileHash artcraft-launcher-0.20.9-windows-x64.msi -Algorithm SHA256
+```
+
+Expected digests for `v0.20.9`:
 
 ```text
-ee366743463c654b5373406999d94dc1b16033658934c0bf826d993f64cf48e2  artcraft-launcher-0.20.8-macos-universal.dmg
+4bb168c13ed1b8349173193d3febc955d51cb2f90d4963a431384d4875cc576c  artcraft-launcher-0.20.9-macos-universal.dmg
+aaea02c258c5dc1265bea8e35ce9b8b4ef850eeac87f89c7bffc20c18e098fb6  artcraft-launcher-0.20.9-windows-x64.msi
+639cb4e459cad2cd3e2582365bf621436bd80e4d5c937e99347ac11107acd42b  artcraft-launcher-0.20.9-windows-x64-portable.zip
 ```
 
 ### Install Locations & Diagnostics
@@ -137,8 +150,8 @@ ee366743463c654b5373406999d94dc1b16033658934c0bf826d993f64cf48e2  artcraft-launc
 | System | App Install Location | Behavior |
 | :--- | :--- | :--- |
 | **macOS** | `/Applications/<App>.app` | Verified SHA-256 and Apple Developer ID signature before copying |
-| **Windows** | App's own MSI / installer location | Available when building from source; no Windows launcher binary in `v0.20.8` |
-| **Linux** | App's own package (`AppImage`, `DEB`, `RPM`, `Flatpak`) | Available when building from source; no Linux launcher binary in `v0.20.8` |
+| **Windows** | App's own MSI / installer location | Verified SHA-256 before the app's own installer runs |
+| **Linux** | App's own package (`AppImage`, `DEB`, `RPM`, `Flatpak`) | Available when building from source; no Linux launcher binary in `v0.20.9` |
 
 On macOS, logs are written to `~/Library/Application Support/ArtCraft Launcher/logs/artcraft-launcher.log`. Set `RUST_LOG` to adjust verbosity.
 
